@@ -36,7 +36,7 @@ const agentIn = (file, id, extra) => ({ agent_id: id, session_id: 'sub', transcr
 check('under budget: silent', guard.guardAgent(agentIn(rollout(fresh, [1000], 'S1'), 'u1'), now) === '');
 const over = rollout(fresh, [9000000, 9000000], 'S2');
 const first = parsed(guard.guardAgent(agentIn(over, 'a1'), now));
-check('soft over budget: no deny, nudges with handoff path', first && !first.permissionDecision && /handoff file/.test(first.additionalContext) && /handoff-a1\.md/.test(first.additionalContext));
+check('soft over budget: no deny, nudges with handoff path', first && !first.permissionDecision && /handoff file/.test(first.additionalContext) && /agent-handoff\/a1\.md/.test(first.additionalContext));
 check('nudge only once', guard.guardAgent(agentIn(over, 'a1'), now) === '');
 const rec = JSON.parse(fs.readFileSync(path.join(tmp, 'my-codex-agent-budget', 'S2', 'a1.json'), 'utf8'));
 check('state records tokens, minutes, calls and truncated recent calls', rec.tokens === 18000000 && rec.calls === 2 && rec.recent.length === 2 && rec.recent[0].length <= 85);

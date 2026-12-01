@@ -85,7 +85,7 @@ function rolloutMeta(transcriptPath) {
 }
 
 const sessionDir = (sessionId) => path.join(STATE_ROOT(), safeName(sessionId));
-const handoffPath = (sessionId, agentId) => path.join(sessionDir(sessionId), `handoff-${safeName(agentId)}.md`);
+const handoffPath = (agentId) => path.join(os.tmpdir(), 'agent-handoff', `${safeName(agentId)}.md`);
 
 function recentCall(input) {
   const ti = input.tool_input || {};
@@ -120,7 +120,7 @@ function guardAgent(input, now) {
     let rec = { agent_id: input.agent_id, agent_type: input.agent_type || '', calls: 0, recent: [], nudged: false, noticed_tokens: 0, noticed: false };
     try { rec = { ...rec, ...JSON.parse(fs.readFileSync(file, 'utf8')) }; } catch (_) { /* first record */ }
     const first = !rec.nudged;
-    const next = { ...rec, tokens, minutes: Math.round(minutes), calls: rec.calls + 1, recent: [...rec.recent, recentCall(input)].slice(-RECENT_CALLS), nudged: true, handoff: handoffPath(path.basename(dir), input.agent_id) };
+    const next = { ...rec, tokens, minutes: Math.round(minutes), calls: rec.calls + 1, recent: [...rec.recent, recentCall(input)].slice(-RECENT_CALLS), nudged: true, handoff: handoffPath(input.agent_id) };
     fs.mkdirSync(dir, { recursive: true });
     fs.writeFileSync(file, JSON.stringify(next));
     return first ? hookJson('PreToolUse', { additionalContext: nudge(next.handoff) }) : '';

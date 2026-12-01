@@ -13,6 +13,16 @@
     ],
     "PreToolUse": [
       {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$HOME/.codex/hooks/agent-budget-guard.js\"",
+            "timeout": 5000,
+            "description": "Agent budget guard: over the soft budget a sub-agent is nudged once to write a handoff file and is recorded for the lead; denies only above an optional hard cap (main session untouched, fails open)"
+          }
+        ]
+      },
+      {
         "matcher": "Edit|Write",
         "hooks": [
           {
@@ -24,6 +34,16 @@
       }
     ],
     "PostToolUse": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$HOME/.codex/hooks/agent-budget-guard.js\" notice PostToolUse",
+            "timeout": 5000,
+            "description": "Agent budget notice: one throttled [AgentBudget] block in the main session for newly over-budget agents"
+          }
+        ]
+      },
       {
         "matcher": "Agent",
         "hooks": [
@@ -122,6 +142,16 @@
       }
     ],
     "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$HOME/.codex/hooks/agent-budget-guard.js\" notice UserPromptSubmit",
+            "timeout": 5000,
+            "description": "Agent budget notice: one throttled [AgentBudget] block in the main session for newly over-budget agents"
+          }
+        ]
+      },
       {
         "hooks": [
           {

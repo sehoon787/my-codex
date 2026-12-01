@@ -23,8 +23,8 @@
     "path": "upstream/omx",
     "method": "submodule + npm-cli",
     "package": "oh-my-codex-sisyphus",
-    "pinned_sha": "a416ae80e64af67a61874387cc3f82f86975cdf3",
-    "pinned_date": "2026-11-26",
+    "pinned_sha": "e3d08fe5572c26eb059ca45a42514052ebec2de5",
+    "pinned_date": "2026-11-30",
     "license": "MIT",
     "license_source": "package.json (no LICENSE file at repo root)"
   },

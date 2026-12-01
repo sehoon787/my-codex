@@ -2105,6 +2105,14 @@ rm -f "$CODEX_ROOT/hooks/hooks.json"
 if [ -f "$REPO_ROOT/hooks/hooks.json" ]; then
   cp "$REPO_ROOT/hooks/hooks.json" "$CODEX_ROOT/hooks.json"
   add_manifest_entry "hooks.json"
+  # A CODEX_HOME that is not $CODEX_ROOT but links its hooks/ here (an Orca
+  # account home) has its own hooks.json; register the agent budget hooks in it
+  # without touching its other entries, config.toml or auth.
+  if [ -n "${CODEX_HOME:-}" ] && [ "$CODEX_HOME" != "$CODEX_ROOT" ] && [ -L "$CODEX_HOME/hooks" ] && [ -f "$CODEX_HOME/hooks.json" ] \
+     && [ "$(cd "$CODEX_HOME/hooks" && pwd -P)" = "$(cd "$CODEX_ROOT/hooks" && pwd -P)" ]; then
+    node "$REPO_ROOT/scripts/sync-hooks-to-home.js" "$CODEX_HOME" "$REPO_ROOT/hooks/hooks.json" agent-budget-guard \
+      || echo "  WARNING: could not register agent budget hooks in $CODEX_HOME/hooks.json"
+  fi
 fi
 if [ -f "$REPO_ROOT/hooks/session-start.sh" ]; then
   cp "$REPO_ROOT/hooks/session-start.sh" "$CODEX_ROOT/hooks/session-start.sh"

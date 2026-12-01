@@ -299,6 +299,32 @@ try {
   assert.strictEqual(fallbackResult.status, 0, `standalone interpreter fallback failed: ${fallbackResult.stderr}`);
   assert.strictEqual(JSON.parse(fallbackResult.stdout).profile, "core");
 
+  // python3 is 3.9 (no tomllib) while python3.11 exists: the versioned name must win.
+  const oldPyBin = path.join(root, "old-python-bin");
+  fs.mkdirSync(oldPyBin);
+  const modernPython = ["python3.13", "python3.12", "python3.11", "python3"].map((n) => cp.spawnSync("which", [n], { encoding: "utf8" }).stdout.trim())
+    .find((bin) => bin && cp.spawnSync(bin, ["-c", "import tomllib"]).status === 0);
+  if (modernPython) {
+    fs.writeFileSync(path.join(oldPyBin, "python3"), "#!/bin/sh\nexit 1\n", { mode: 0o755 });
+    fs.writeFileSync(path.join(oldPyBin, "python3.11"), `#!/bin/sh\nexec ${JSON.stringify(modernPython)} "$@"\n`, { mode: 0o755 });
+    const shimEnv = { ...process.env, PATH: `${oldPyBin}${path.delimiter}${process.env.PATH}` };
+    delete shimEnv.MY_CODEX_PYTHON;
+    delete shimEnv.PYTHON;
+    const shimmed = cp.spawnSync(process.execPath, [cli, "--home", interpreterHome, "status", "--json"], { encoding: "utf8", env: shimEnv });
+    assert.strictEqual(shimmed.status, 0, `python3 = 3.9 with python3.11 available must work: ${shimmed.stderr}`);
+  }
+  // Nothing usable: the error names what was tried and how to set PYTHON.
+  const noneBin = path.join(root, "no-python-bin");
+  fs.mkdirSync(noneBin);
+  for (const name of ["python3", "python3.11", "python3.12", "python3.13", "python"]) fs.writeFileSync(path.join(noneBin, name), "#!/bin/sh\nexit 1\n", { mode: 0o755 });
+  const noneEnv = { ...process.env, PATH: `${noneBin}${path.delimiter}${process.env.PATH}`, PYTHON: path.join(noneBin, "python3") };
+  delete noneEnv.MY_CODEX_PYTHON;
+  const none = cp.spawnSync(process.execPath, [cli, "--home", interpreterHome, "status", "--json"], { encoding: "utf8", env: noneEnv });
+  if (!modernPython || none.status !== 0) {
+    assert.notStrictEqual(none.status, 0);
+    assert(/tried .*python3\.11.*set PYTHON=/.test(none.stderr), none.stderr);
+  }
+
   console.log("Skill catalog tests passed");
 } finally {
   fs.rmSync(root, { recursive: true, force: true });

@@ -142,9 +142,21 @@ function splitManagedBlock(text) {
   return { outside: `${before}${after}`, block: text.slice(start, afterIndex), before, after };
 }
 
+const PYTHON_MINORS = ["13", "12", "11"];
+const PYTHON_PREFIXES = ["/opt/homebrew/bin", "/usr/local/bin"];
+
+// $MY_CODEX_PYTHON, $PYTHON, then versioned names on PATH, the Homebrew and
+// /usr/local copies, and last the unversioned names. A candidate only counts if
+// `import tomllib` works, which is what makes it 3.11+.
+function pythonCandidates() {
+  const versioned = PYTHON_MINORS.map((minor) => `python3.${minor}`);
+  const prefixed = PYTHON_PREFIXES.flatMap((dir) => versioned.map((name) => path.join(dir, name)));
+  return [process.env.MY_CODEX_PYTHON, process.env.PYTHON, ...versioned, ...prefixed, "python3", "python"].filter(Boolean);
+}
+
 function parseSkillConfigPaths(text) {
   const helper = path.join(__dirname, "skill-catalog-toml.py");
-  const candidates = [process.env.MY_CODEX_PYTHON, process.env.PYTHON, "python3", "python"].filter(Boolean);
+  const candidates = pythonCandidates();
   for (const command of candidates) {
     const probe = cp.spawnSync(command, ["-c", "import tomllib"], { encoding: "utf8" });
     if (probe.error && probe.error.code === "ENOENT") continue;
@@ -154,7 +166,7 @@ function parseSkillConfigPaths(text) {
     if (result.status !== 0) throw new Error(`cannot parse config.toml: ${(result.stderr || "TOML parser failed").trim()}`);
     return JSON.parse(result.stdout);
   }
-  throw new Error("Python 3.11+ is required to parse config.toml safely");
+  throw new Error(`Python 3.11+ is required to parse config.toml safely; tried ${candidates.join(", ")}. Install it (for example brew install python@3.12) or set PYTHON=/path/to/python3.11+`);
 }
 
 function canonical(file) {

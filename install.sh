@@ -1463,6 +1463,13 @@ copy_toml_dir "$REPO_ROOT/codex-agents/omo" "$CODEX_ROOT/agents"
 if [ "$SKIP_OMX" = "0" ]; then
   echo "  [omx] Initializing oh-my-codex..."
   if init_upstream omx https://github.com/Yeachan-Heo/oh-my-codex; then
+    # omx is consumed from source (prompts/*.md only; no build output, no hooks),
+    # so integrity is "the prompts dir is present". Re-run the pinned submodule
+    # update when it is empty or missing, e.g. a half-initialised checkout.
+    if [ -z "$(ls "$UPSTREAM_DIR/prompts" 2>/dev/null)" ]; then
+      echo "  [omx] prompts/ missing or empty; re-running submodule update..."
+      git -C "$REPO_ROOT" submodule update --init --force "upstream/omx" >/dev/null 2>&1 || true
+    fi
     # OMX has prompts/ in MD format — need conversion to TOML
     if [ -d "$UPSTREAM_DIR/prompts" ] && [ -f "$REPO_ROOT/scripts/md-to-toml.sh" ]; then
       omc_staging="$CLONE_TMPDIR/omc-staging"
@@ -2085,6 +2092,7 @@ else
   append_agents_section "## Calibrated Response (mandatory)" "<!-- my-codex:calibrated-response -->"
   append_agents_section "## Final Report (end of the request)" "<!-- my-codex:final-report -->"
   append_agents_section "## Context Hygiene" "<!-- my-codex:context-hygiene -->"
+  append_agents_section "## Agent Cost Discipline" "<!-- my-codex:agent-cost -->"
   append_agents_section "## Tooling (MCP + skills)" "<!-- my-codex:tooling-mcp -->"
   echo "  AGENTS.md: existing file kept; my-codex sections refreshed (delete the file to regenerate from the template)"
 fi
@@ -2152,6 +2160,10 @@ fi
 if [ -f "$REPO_ROOT/hooks/advisor-gate.js" ]; then
   cp "$REPO_ROOT/hooks/advisor-gate.js" "$CODEX_ROOT/hooks/advisor-gate.js"
   add_manifest_entry "hooks/advisor-gate.js"
+fi
+if [ -f "$REPO_ROOT/hooks/agent-budget-guard.js" ]; then
+  cp "$REPO_ROOT/hooks/agent-budget-guard.js" "$CODEX_ROOT/hooks/agent-budget-guard.js"
+  add_manifest_entry "hooks/agent-budget-guard.js"
 fi
 if [ -f "$REPO_ROOT/hooks/routing-map.json" ]; then
   cp "$REPO_ROOT/hooks/routing-map.json" "$CODEX_ROOT/hooks/routing-map.json"

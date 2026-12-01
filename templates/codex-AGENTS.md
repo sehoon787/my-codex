@@ -75,6 +75,19 @@ Rules:
 - Do not re-read a file already in context; re-read only after it changed.
 - Subagent final reports stay at 30 lines or fewer.
 
+## Agent Cost Discipline
+<!-- my-codex:agent-cost -->
+- Close agents that finished or are only waiting; an idle agent still costs tokens.
+- Wait on a remote job with one long blocking wait, never repeated short polls; every poll re-sends the whole context.
+- Run executors on the cheaper model tier; keep the strong model for the lead and advisors.
+- When usage climbs, check each agent's token use.
+- `hooks/agent-budget-guard.js` never kills by default. Past 15M input tokens or 90 min a sub-agent is nudged once to write a handoff file (at most 40 lines) and finish its step; tune with `MY_CODEX_AGENT_TOKEN_BUDGET`, `MY_CODEX_AGENT_MAX_MINUTES` (0 disables), `MY_CODEX_AGENT_HARD_BUDGET` (deny cap, off by default).
+- Background agent budget: on an `[AgentBudget]` block, first check what that agent is doing.
+  - Mid-experiment, merge or write: let it finish or ask it for a graceful stop (safe point, state recorded, report).
+  - Only polling or looping: stop it and use one long blocking wait.
+  - Continue by spawning a fresh agent with the handoff file as its prompt (cheaper model unless needed), not by resuming the old one.
+  - Never kill remote experiments, queues or containers without the user's OK; record resume steps and tell the user.
+
 ## Tooling (MCP + skills)
 <!-- my-codex:tooling-mcp -->
 - Library documentation -> context7 tools (if available)

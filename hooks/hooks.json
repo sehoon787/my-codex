@@ -13,16 +13,6 @@
     ],
     "PreToolUse": [
       {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "node \"$HOME/.codex/hooks/agent-budget-guard.js\"",
-            "timeout": 5000,
-            "description": "Agent budget guard: over the soft budget a sub-agent is nudged once to write a handoff file and is recorded for the lead; denies only above an optional hard cap (main session untouched, fails open)"
-          }
-        ]
-      },
-      {
         "matcher": "Edit|Write",
         "hooks": [
           {
@@ -31,19 +21,19 @@
             "timeout": 5000
           }
         ]
-      }
-    ],
-    "PostToolUse": [
+      },
       {
         "hooks": [
           {
             "type": "command",
-            "command": "node \"$HOME/.codex/hooks/agent-budget-guard.js\" notice PostToolUse",
+            "command": "node \"$HOME/.codex/hooks/agent-budget-guard.js\"",
             "timeout": 5000,
-            "description": "Agent budget notice: one throttled [AgentBudget] block in the main session for newly over-budget agents"
+            "description": "Agent budget guard: over the soft budget a sub-agent is nudged once to write a handoff file and is recorded for the lead; denies only above an optional hard cap (main session untouched, fails open)"
           }
         ]
-      },
+      }
+    ],
+    "PostToolUse": [
       {
         "matcher": "Agent",
         "hooks": [
@@ -73,6 +63,16 @@
             "command": "node \"$HOME/.codex/hooks/session-sync.js\" search",
             "timeout": 5000,
             "description": "BriefingVault: collect web links and refresh auto scaffolds during the session"
+          }
+        ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$HOME/.codex/hooks/agent-budget-guard.js\" notice PostToolUse",
+            "timeout": 5000,
+            "description": "Agent budget notice: one throttled [AgentBudget] block in the main session for newly over-budget agents"
           }
         ]
       }
@@ -146,16 +146,6 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"$HOME/.codex/hooks/agent-budget-guard.js\" notice UserPromptSubmit",
-            "timeout": 5000,
-            "description": "Agent budget notice: one throttled [AgentBudget] block in the main session for newly over-budget agents"
-          }
-        ]
-      },
-      {
-        "hooks": [
-          {
-            "type": "command",
             "command": "node \"$HOME/.codex/hooks/session-sync.js\" prompt",
             "timeout": 10000,
             "description": "BriefingVault: refresh profile/scaffolds during the conversation and emit follow-up reminders when needed"
@@ -171,6 +161,16 @@
             "command": "node \"$HOME/.codex/hooks/adoption-tracker.js\" verdict",
             "timeout": 5000,
             "description": "Adoption: classify the reply to the last turn as accept/reject/neutral and append ledger events for the agents/skills that turn ran (silent, no context)"
+          }
+        ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$HOME/.codex/hooks/agent-budget-guard.js\" notice UserPromptSubmit",
+            "timeout": 5000,
+            "description": "Agent budget notice: one throttled [AgentBudget] block in the main session for newly over-budget agents"
           }
         ]
       }

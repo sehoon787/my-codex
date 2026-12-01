@@ -441,7 +441,7 @@ Reliées par des sous-modules git. Les commits figés sont suivis nativement par
 |--------|-----|------|------|
 | [everything-claude-code](https://github.com/affaan-m/everything-claude-code) | `4adeee6` | 2026-11-26 | [compare](https://github.com/affaan-m/everything-claude-code/compare/4adeee6...HEAD) |
 | [gstack](https://github.com/garrytan/gstack) | `a48df18` | 2026-11-26 | [compare](https://github.com/garrytan/gstack/compare/a48df18...HEAD) |
-| [oh-my-codex](https://github.com/Yeachan-Heo/oh-my-codex) | `a416ae8` | 2026-11-26 | [compare](https://github.com/Yeachan-Heo/oh-my-codex/compare/a416ae8...HEAD) |
+| [oh-my-codex](https://github.com/Yeachan-Heo/oh-my-codex) | `e3d08fe` | 2026-11-30 | [compare](https://github.com/Yeachan-Heo/oh-my-codex/compare/e3d08fe...HEAD) |
 | [superpowers](https://github.com/obra/superpowers) | `22f0b46` | 2026-11-13 | [compare](https://github.com/obra/superpowers/compare/22f0b46...HEAD) |
 | [archify](https://github.com/tt-a1i/archify) | `2ab3cae` (`v3.0.1`) | 2026-09-28 | [compare](https://github.com/tt-a1i/archify/compare/2ab3cae...HEAD) |
 

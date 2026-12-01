@@ -21,6 +21,15 @@ function rollout(startIso, counts, sid) {
   fs.writeFileSync(file, [meta(startIso, sid), ...counts.map(tokens)].join('\n') + '\n');
   return file;
 }
+// Rollout whose token lines carry timestamps `gaps` minutes apart, starting at startIso.
+function timedRollout(startIso, gaps, sid) {
+  const file = path.join(tmp, `rollout-${seq++}.jsonl`);
+  let t = Date.parse(startIso);
+  const lines = [meta(startIso, sid)];
+  for (const g of gaps) { t += g * 60000; lines.push(JSON.stringify({ ...JSON.parse(tokens(1)), timestamp: new Date(t).toISOString() })); }
+  fs.writeFileSync(file, lines.join('\n') + '\n');
+  return file;
+}
 function withEnv(env, fn) {
   const saved = {};
   for (const k of Object.keys(env)) { saved[k] = process.env[k]; process.env[k] = env[k]; }
@@ -40,12 +49,25 @@ check('soft over budget: no deny, nudges with handoff path', first && !first.per
 check('nudge only once', guard.guardAgent(agentIn(over, 'a1'), now) === '');
 const rec = JSON.parse(fs.readFileSync(path.join(tmp, 'my-codex-agent-budget', 'S2', 'a1.json'), 'utf8'));
 check('state records tokens, minutes, calls and truncated recent calls', rec.tokens === 18000000 && rec.calls === 2 && rec.recent.length === 2 && rec.recent[0].length <= 85);
-check('age over soft budget records without deny', (() => { const o = parsed(guard.guardAgent(agentIn(rollout(old, [1], 'S3'), 'a3'), now)); return o && !o.permissionDecision; })());
+check('age over soft budget records without deny', (() => { const o = parsed(guard.guardAgent(agentIn(timedRollout(old, Array(24).fill(4), 'S3'), 'a3'), now)); return o && !o.permissionDecision; })());
 check('no hard deny unless the cap is set', withEnv({ MY_CODEX_AGENT_HARD_BUDGET: '' }, () => !(parsed(guard.guardAgent(agentIn(over, 'a1'), now)) || {}).permissionDecision));
 const hard = withEnv({ MY_CODEX_AGENT_HARD_BUDGET: '10000000' }, () => parsed(guard.guardAgent(agentIn(over, 'a1'), now)));
 check('hard cap denies when set', hard && hard.permissionDecision === 'deny' && /final report/.test(hard.permissionDecisionReason));
 check('token and minute env 0 disable the soft budget', withEnv({ MY_CODEX_AGENT_TOKEN_BUDGET: '0', MY_CODEX_AGENT_MAX_MINUTES: '0' }, () => guard.guardAgent(agentIn(rollout(old, [99999999], 'S4'), 'a4'), now)) === '');
 check('main session is never denied or nudged', withEnv({ MY_CODEX_AGENT_HARD_BUDGET: '1' }, () => guard.guardAgent({ session_id: 'S2', transcript_path: over }, now)) === '');
+
+// Active time: idle gaps count 0, active work counts
+check('idle gaps do not count toward age', guard.guardAgent(agentIn(timedRollout(old, [60, 60, 60], 'S5'), 'i1'), now) === '');
+const busy = timedRollout(old, Array(24).fill(4), 'S6');
+check('active minutes over the limit are recorded', guard.scan(busy, false).activeMs === 96 * 60000 && /handoff file/.test((parsed(guard.guardAgent(agentIn(busy, 'b1'), now)) || {}).additionalContext || ''));
+check('state and notice show active minutes', JSON.parse(fs.readFileSync(path.join(tmp, 'my-codex-agent-budget', 'S6', 'b1.json'), 'utf8')).minutes === 96 && /active 96 min/.test((parsed(guard.noticeLead({ session_id: 'S6' }, 'PostToolUse', now)) || {}).additionalContext || ''));
+check('idle threshold env override', withEnv({ MY_CODEX_AGENT_IDLE_GAP_MINUTES: '10' }, () => guard.scan(timedRollout(old, [8, 8], 'S7'), false).activeMs) === 16 * 60000);
+const incT = timedRollout(old, [1, 1], 'S8');
+guard.scan(incT, true);
+const l = JSON.stringify({ ...JSON.parse(tokens(1)), timestamp: '2026-12-01T09:03:00.000Z' });
+fs.appendFileSync(incT, l + '\n' + l.slice(0, 20));
+fs.appendFileSync(incT, l.slice(20) + '\n');
+check('incremental active time equals a full parse', guard.scan(incT, true).activeMs === guard.scan(incT, false).activeMs && guard.scan(incT, false).activeMs === 3 * 60000);
 
 // Fail open
 const garbage = path.join(tmp, 'garbage.jsonl');

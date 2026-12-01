@@ -13,7 +13,10 @@
 //     agents (or ones >=50% worse since the last notice), throttled.
 //
 // Env: MY_CODEX_AGENT_TOKEN_BUDGET (default 15,000,000; 0 disables),
-//      MY_CODEX_AGENT_MAX_MINUTES (default 90; 0 disables),
+//      MY_CODEX_AGENT_MAX_MINUTES (ACTIVE minutes, default 90; 0 disables). Active time is the
+//        sum of gaps between consecutive rollout timestamps; a gap longer than the idle
+//        threshold (an agent waiting for a message) counts as 0.
+//      MY_CODEX_AGENT_IDLE_GAP_MINUTES (idle threshold, default 5),
 //      MY_CODEX_AGENT_HARD_BUDGET (input tokens; default 0 = no hard deny).
 // The main session is never denied; any error fails open.
 'use strict';
@@ -21,6 +24,7 @@ const fs = require('fs'), os = require('os'), path = require('path'), crypto = r
 
 const DEFAULT_TOKEN_BUDGET = 15000000;
 const DEFAULT_MAX_MINUTES = 90;
+const DEFAULT_IDLE_GAP_MINUTES = 5;
 const MS_PER_MINUTE = 60000;
 const FIRST_LINE_BYTES = 4096;
 const RECENT_CALLS = 5;
@@ -48,40 +52,59 @@ function inputTokens(line) {
   } catch (_) { return 0; }
 }
 
-// Sum input tokens in whole lines past the cached offset; the cache only
-// advances to the last newline so a half-written line is read again next time.
-function usage(transcriptPath, useCache) {
+function entryTimestamp(line) {
+  try {
+    const t = Date.parse(JSON.parse(line).timestamp);
+    return Number.isFinite(t) ? t : null;
+  } catch (_) { return null; }
+}
+
+// Sum input tokens and active time in whole lines past the cached offset; the
+// cache only advances to the last newline so a half-written line is read again
+// next time. Active time adds each gap between consecutive timestamps unless it
+// exceeds the idle threshold.
+function scan(transcriptPath, useCache) {
   const file = path.join(os.tmpdir(), `my-codex-agent-tokens-${hash(transcriptPath)}.json`);
   const size = fs.statSync(transcriptPath).size;
-  let state = { offset: 0, sum: 0 };
+  const idleGapMs = limit('MY_CODEX_AGENT_IDLE_GAP_MINUTES', DEFAULT_IDLE_GAP_MINUTES) * MS_PER_MINUTE;
+  let state = { offset: 0, sum: 0, lastTs: null, activeMs: 0 };
   if (useCache) {
     try {
       const c = JSON.parse(fs.readFileSync(file, 'utf8'));
-      if (c.offset <= size) state = { offset: c.offset, sum: c.sum };
+      if (c.offset <= size && Number.isFinite(c.active_ms)) state = { offset: c.offset, sum: c.sum, lastTs: c.last_ts, activeMs: c.active_ms };
     } catch (_) { /* no cache yet */ }
   }
   const buf = Buffer.alloc(size - state.offset);
   const fd = fs.openSync(transcriptPath, 'r');
   try { fs.readSync(fd, buf, 0, buf.length, state.offset); } finally { fs.closeSync(fd); }
   const end = buf.lastIndexOf(10) + 1;
-  let sum = state.sum;
-  for (const line of buf.subarray(0, end).toString('utf8').split('\n')) if (line) sum += inputTokens(line);
-  if (useCache) {
-    try { fs.writeFileSync(file, JSON.stringify({ offset: state.offset + end, sum })); } catch (_) { /* cache is optional */ }
+  let sum = state.sum, lastTs = state.lastTs, activeMs = state.activeMs;
+  for (const line of buf.subarray(0, end).toString('utf8').split('\n')) {
+    if (!line) continue;
+    sum += inputTokens(line);
+    const ts = entryTimestamp(line);
+    if (ts === null) continue;
+    const gap = lastTs === null ? 0 : ts - lastTs;
+    if (gap > 0 && gap <= idleGapMs) activeMs += gap;
+    lastTs = ts;
   }
-  return sum;
+  if (useCache) {
+    try { fs.writeFileSync(file, JSON.stringify({ offset: state.offset + end, sum, last_ts: lastTs, active_ms: activeMs })); } catch (_) { /* cache is optional */ }
+  }
+  return { sum, activeMs };
 }
 
-// First rollout line: start time and the root session id (a sub-agent rollout
-// carries its parent's session_id), which keys the per-session state dir.
+const usage = (transcriptPath, useCache) => scan(transcriptPath, useCache).sum;
+
+// First rollout line: the root session id (a sub-agent rollout carries its
+// parent's session_id), which keys the per-session state dir.
 function rolloutMeta(transcriptPath) {
   const buf = Buffer.alloc(FIRST_LINE_BYTES);
   const fd = fs.openSync(transcriptPath, 'r');
   let n;
   try { n = fs.readSync(fd, buf, 0, buf.length, 0); } finally { fs.closeSync(fd); }
   const first = JSON.parse(buf.subarray(0, n).toString('utf8').split('\n')[0]);
-  const t = Date.parse(first.timestamp);
-  return { startedAt: Number.isFinite(t) ? t : null, sessionId: first.payload && first.payload.session_id };
+  return { sessionId: first.payload && first.payload.session_id };
 }
 
 const sessionDir = (sessionId) => path.join(STATE_ROOT(), safeName(sessionId));
@@ -108,8 +131,8 @@ function guardAgent(input, now) {
     const hardCap = limit('MY_CODEX_AGENT_HARD_BUDGET', 0);
     if (maxTokens === 0 && maxMinutes === 0 && hardCap === 0) return '';
     const meta = rolloutMeta(input.transcript_path);
-    const minutes = meta.startedAt === null ? 0 : (now - meta.startedAt) / MS_PER_MINUTE;
-    const tokens = usage(input.transcript_path, true);
+    const { sum: tokens, activeMs } = scan(input.transcript_path, true);
+    const minutes = activeMs / MS_PER_MINUTE;
     if (hardCap > 0 && tokens > hardCap) {
       return hookJson('PreToolUse', { permissionDecision: 'deny', permissionDecisionReason: `Agent hard budget: ${tokens} input tokens (cap ${hardCap}). Write down state and resume steps, then return your final report.` });
     }
@@ -145,7 +168,7 @@ function noticeLead(input, event, now) {
       if (!rec.noticed || rec.tokens >= rec.noticed_tokens * WORSE_FACTOR) fresh.push([f, rec]);
     }
     if (!fresh.length) return '';
-    const lines = fresh.map(([, r]) => `- ${r.agent_type || 'agent'} ${r.agent_id}: ${mb(r.tokens)} input tokens, ${r.minutes} min, ${r.calls} calls since over budget; recent: ${r.recent.join(' | ')}; handoff: ${r.handoff}`);
+    const lines = fresh.map(([, r]) => `- ${r.agent_type || 'agent'} ${r.agent_id}: ${mb(r.tokens)} input tokens, active ${r.minutes} min, ${r.calls} calls since over budget; recent: ${r.recent.join(' | ')}; handoff: ${r.handoff}`);
     for (const [f, r] of fresh) fs.writeFileSync(path.join(dir, f), JSON.stringify({ ...r, noticed: true, noticed_tokens: r.tokens }));
     fs.writeFileSync(stamp, String(now));
     const text = `[AgentBudget] agents over the soft budget (each was nudged to write a handoff file):\n${lines.join('\n')}\nBoss decides per agent: graceful stop (message it to reach a safe point, record state, report) / let it finish / stop now if idle or looping on polls. Continue by spawning a fresh agent with the handoff file as its prompt (cheaper model unless needed), not by resuming the old one. Remote jobs (experiments, queues, containers) are never killed without the user's OK.`;
@@ -163,4 +186,4 @@ function main() {
 }
 
 if (require.main === module) main();
-module.exports = { guardAgent, noticeLead, usage };
+module.exports = { guardAgent, noticeLead, usage, scan };

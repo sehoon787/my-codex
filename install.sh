@@ -924,6 +924,9 @@ remove_manifest_paths() {
       # User-owned: what the user approved through the learning loop. Never
       # removed, even if a manifest lists it.
       skills/learned-*|learned-rules|learned-rules/*) continue ;;
+      # Merged in place at [3.5/7]: deleting them here would drop the hook
+      # groups other tools added and the record of which groups are ours.
+      hooks.json|hooks/.my-codex-hooks.json) continue ;;
       skills/*)
         skill_name="${rel_path#skills/}"
         if [ "$skill_name" != "gstack" ] && [ "$skill_name" = "${skill_name%%/*}" ]; then
@@ -2103,8 +2106,17 @@ mkdir -p "$CODEX_ROOT/hooks"
 # Older my-codex installs wrote hooks/hooks.json; remove that stale copy on upgrade.
 rm -f "$CODEX_ROOT/hooks/hooks.json"
 if [ -f "$REPO_ROOT/hooks/hooks.json" ]; then
-  cp "$REPO_ROOT/hooks/hooks.json" "$CODEX_ROOT/hooks.json"
+  # Merge into an existing hooks.json so groups other tools added (Orca) keep
+  # their positions; .my-codex-hooks.json records what this install owns.
+  if [ -f "$CODEX_ROOT/hooks.json" ]; then
+    node "$REPO_ROOT/scripts/merge-hooks-json.js" "$CODEX_ROOT/hooks.json" "$REPO_ROOT/hooks/hooks.json" "$CODEX_ROOT/hooks/.my-codex-hooks.json" \
+      | sed 's/^/  /' || echo "  WARNING: could not merge hooks into $CODEX_ROOT/hooks.json"
+  else
+    cp "$REPO_ROOT/hooks/hooks.json" "$CODEX_ROOT/hooks.json"
+  fi
+  cp "$REPO_ROOT/hooks/hooks.json" "$CODEX_ROOT/hooks/.my-codex-hooks.json"
   add_manifest_entry "hooks.json"
+  add_manifest_entry "hooks/.my-codex-hooks.json"
   # A CODEX_HOME that is not $CODEX_ROOT but links its hooks/ here (an Orca
   # account home) has its own hooks.json; register the agent budget hooks in it
   # without touching its other entries, config.toml or auth.

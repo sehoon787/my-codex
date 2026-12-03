@@ -1875,7 +1875,7 @@ if [ "$SKIP_GSTACK" = "0" ]; then
 fi
 
 # ── 2e. Upstream: archify (diagram skill) ──
-# Tag-pinned (v3.0.1), not branch-tracked: the skill's renderer CLI and schema
+# Tag-pinned (v3.3.4), not branch-tracked: the skill's renderer CLI and schema
 # shapes are what boss.toml routes to, so it moves on a deliberate bump only.
 # The installable unit is the repo's top-level archify/ directory (the same one
 # `npx skills add tt-a1i/archify -g` installs); the rest of the repo is docs,
@@ -2338,6 +2338,25 @@ if ! grep -qE '^[[:space:]]*compact_prompt[[:space:]]*=' "$CONFIG_FILE" 2>/dev/n
   echo "  config.toml: set compact_prompt"
 else
   echo "  config.toml: compact_prompt already set"
+fi
+
+# archify (v3.3+) makes a bounded network call to check for a newer release when it
+# delivers a diagram, and shows an update notice in the page. archify is tag-pinned
+# here, so its updates follow the my-codex pin. Codex passes
+# [shell_environment_policy.set] variables to the commands it runs. A config that
+# already has its own shell_environment_policy is the user's: it is never rewritten.
+if ! grep -q 'shell_environment_policy' "$CONFIG_FILE" 2>/dev/null; then
+  cat >> "$CONFIG_FILE" << 'TOML'
+
+# my-codex: archify updates follow the my-codex pin
+[shell_environment_policy.set]
+ARCHIFY_UPDATE_CHECK_DISABLED = "1"
+TOML
+  echo "  config.toml: set shell_environment_policy.set.ARCHIFY_UPDATE_CHECK_DISABLED"
+elif grep -q 'ARCHIFY_UPDATE_CHECK_DISABLED' "$CONFIG_FILE" 2>/dev/null; then
+  echo "  config.toml: ARCHIFY_UPDATE_CHECK_DISABLED already set, kept"
+else
+  echo "  config.toml: has its own shell_environment_policy; add ARCHIFY_UPDATE_CHECK_DISABLED = \"1\" under [shell_environment_policy.set] to turn off archify's update check"
 fi
 
 # The main session's model is config.toml's top-level `model` key. Set it

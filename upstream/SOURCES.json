@@ -71,11 +71,12 @@
     "repo": "https://github.com/tt-a1i/archify",
     "path": "upstream/archify",
     "method": "submodule (tag-pinned)",
-    "pinned_tag": "v3.0.1",
-    "pinned_sha": "2ab3cae7ac2c2a55d7386ca789d03c4fcd31816c",
-    "pinned_date": "2026-09-28",
+    "pinned_tag": "v3.3.4",
+    "pinned_sha": "0bca221f87be336615c56f1e93dcb16a038e5ec7",
+    "pinned_date": "2026-12-01",
     "note": "Diagram skill (architecture/workflow/sequence/dataflow/lifecycle -> standalone HTML with inline SVG). Only the repo's top-level archify/ directory is installed, as ~/.codex/skills/archify. Tag-pinned, so update-upstream.yml skips it in --remote.",
-    "license": "MIT"
+    "license": "Apache-2.0",
+    "license_note": "Relicensed from MIT to Apache-2.0 at v3.3 (LICENSE-MIT kept upstream); earlier MIT grants remain valid for the releases they covered."
   },
   "serena": {
     "repo": "https://github.com/oraios/serena",

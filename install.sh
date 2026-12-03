@@ -1872,7 +1872,7 @@ if [ "$SKIP_GSTACK" = "0" ]; then
 fi
 
 # ── 2e. Upstream: archify (diagram skill) ──
-# Tag-pinned (v3.0.1), not branch-tracked: the skill's renderer CLI and schema
+# Tag-pinned (v3.3.4), not branch-tracked: the skill's renderer CLI and schema
 # shapes are what boss.toml routes to, so it moves on a deliberate bump only.
 # The installable unit is the repo's top-level archify/ directory (the same one
 # `npx skills add tt-a1i/archify -g` installs); the rest of the repo is docs,

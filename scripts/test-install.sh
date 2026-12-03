@@ -791,13 +791,13 @@ test "$(find "$TEST_HOME/.codex/agents" -maxdepth 1 -type l -name '*.toml' | wc 
 # skill and the catalog step refuses to write over a symlink ("unsafe managed
 # file"). Upstream restored /plan-eng-review in GST-2726, so its alias is live
 # again; investigate's still dangles. A clean HOME never reaches this state, so
-# seed it. The cso alias dangles at a catalog skill's name whatever upstream
+# seed it. The qa alias dangles at a catalog skill's name whatever upstream
 # retires, and the two retired-*-alias links do not depend on upstream either.
 # A dangling link that points outside gstack's generated tree is the user's own
 # and must survive.
 generated_skills="$TEST_HOME/.codex/vendor/gstack/.agents/skills"
 plan_eng_review_alias="$TEST_HOME/.codex/skills/plan-eng-review"
-renamed_cso_alias="$TEST_HOME/.codex/skills/cso"
+renamed_qa_alias="$TEST_HOME/.codex/skills/qa"
 retired_investigate="$TEST_HOME/.codex/skills/investigate"
 retired_relative="$TEST_HOME/.codex/skills/retired-relative-alias"
 retired_absolute="$TEST_HOME/.codex/skills/retired-absolute-alias"
@@ -805,19 +805,19 @@ user_gone="$TEST_HOME/.codex/skills/user-gone"
 test -f "$plan_eng_review_alias/SKILL.md"
 rm -rf "$plan_eng_review_alias"
 ln -s "$generated_skills/gstack-plan-eng-review/" "$plan_eng_review_alias"
-test -f "$renamed_cso_alias/SKILL.md"
-rm -rf "$renamed_cso_alias"
-ln -s "$generated_skills/gstack-cso-renamed/" "$renamed_cso_alias"
+test -f "$renamed_qa_alias/SKILL.md"
+rm -rf "$renamed_qa_alias"
+ln -s "$generated_skills/gstack-qa-renamed/" "$renamed_qa_alias"
 ln -s "$generated_skills/gstack-investigate/" "$retired_investigate"
 ln -s "../vendor/gstack/.agents/skills/gstack-retired-relative-alias/" "$retired_relative"
 ln -s "$generated_skills/gstack-retired-absolute-alias/" "$retired_absolute"
 mkdir -p "$TEST_HOME/elsewhere"
 ln -s "$TEST_HOME/elsewhere/gone/" "$user_gone"
 grep -qx 'skills/plan-eng-review' "$TEST_HOME/.codex/.my-codex-manifest.txt"
-grep -qx 'skills/cso' "$TEST_HOME/.codex/.my-codex-manifest.txt"
-grep -vx -e 'skills/plan-eng-review' -e 'skills/cso' "$TEST_HOME/.codex/.my-codex-manifest.txt" > "$TMP_ROOT/manifest-legacy.txt"
+grep -qx 'skills/qa' "$TEST_HOME/.codex/.my-codex-manifest.txt"
+grep -vx -e 'skills/plan-eng-review' -e 'skills/qa' "$TEST_HOME/.codex/.my-codex-manifest.txt" > "$TMP_ROOT/manifest-legacy.txt"
 cp "$TMP_ROOT/manifest-legacy.txt" "$TEST_HOME/.codex/.my-codex-manifest.txt"
-test "$(grep -cx -e 'skills/plan-eng-review' -e 'skills/cso' "$TEST_HOME/.codex/.my-codex-manifest.txt")" = "0"
+test "$(grep -cx -e 'skills/plan-eng-review' -e 'skills/qa' "$TEST_HOME/.codex/.my-codex-manifest.txt")" = "0"
 
 HOME="$TEST_HOME" PATH="$BIN_DIR:$PATH" MY_CODEX_TEST_LOG="$LOG_FILE" MY_CODEX_TEST_UV_STATE="$UV_STATE" \
   bash "$REPO_ROOT/install.sh" --profile minimal > "$TMP_ROOT/install-minimal.out"
@@ -827,7 +827,7 @@ test "$(find "$TEST_HOME/.codex/agents" -maxdepth 1 -type l -name '*.toml' | wc 
 # left alone and setup's prefixed link to the same skill is removed: exactly one
 # plan-eng-review remains. Were upstream to retire it again, its alias would be
 # pruned too and the catalog would materialize the skill from the pinned
-# payload. cso's alias dangles at a skill setup still generates: it is pruned
+# payload. qa's alias dangles at a skill setup still generates: it is pruned
 # before the slot loop, so setup's skill takes the slot in this same run. The
 # user's dangling link and a live gstack alias are untouched.
 if [ -d "$generated_skills/gstack-plan-eng-review" ]; then
@@ -838,11 +838,11 @@ fi
 test -f "$plan_eng_review_alias/SKILL.md"
 test ! -e "$TEST_HOME/.codex/skills/gstack-plan-eng-review"
 test ! -L "$TEST_HOME/.codex/skills/gstack-plan-eng-review"
-test -f "$renamed_cso_alias/SKILL.md"
-assert_generated_slot "$renamed_cso_alias" "$generated_skills/gstack-cso"
-grep -qx 'skills/cso' "$TEST_HOME/.codex/.my-codex-manifest.txt"
-test ! -e "$TEST_HOME/.codex/skills/gstack-cso"
-test ! -L "$TEST_HOME/.codex/skills/gstack-cso"
+test -f "$renamed_qa_alias/SKILL.md"
+assert_generated_slot "$renamed_qa_alias" "$generated_skills/gstack-qa"
+grep -qx 'skills/qa' "$TEST_HOME/.codex/.my-codex-manifest.txt"
+test ! -e "$TEST_HOME/.codex/skills/gstack-qa"
+test ! -L "$TEST_HOME/.codex/skills/gstack-qa"
 test ! -e "$retired_investigate"
 test ! -L "$retired_investigate"
 test ! -e "$retired_relative"
@@ -885,10 +885,10 @@ cp "$TEST_HOME/.codex/AGENTS.md" "$TMP_ROOT/idempotency-before/AGENTS.md"
 
 # While gstack does not generate a skill (plan-eng-review between GST-1698 and
 # GST-2726), the catalog step fills its slot with a copy of the pinned payload
-# and lists it in the manifest. Put such a copy in cso's slot.
-rm -rf "$renamed_cso_alias"
-cp -R "$TEST_HOME/.codex/vendor/my-codex/upstream/gstack/cso" "$renamed_cso_alias"
-grep -qx 'skills/cso' "$TEST_HOME/.codex/.my-codex-manifest.txt"
+# and lists it in the manifest. Put such a copy in qa's slot.
+rm -rf "$renamed_qa_alias"
+cp -R "$TEST_HOME/.codex/vendor/my-codex/upstream/gstack/qa" "$renamed_qa_alias"
+grep -qx 'skills/qa' "$TEST_HOME/.codex/.my-codex-manifest.txt"
 
 # A user who put a directory of their own, with a note, in place of the
 # installer's link at an allowlisted name. The manifest still lists the slot,
@@ -922,15 +922,15 @@ test "$(cksum "$TEST_HOME/.codex/skills/docx/SKILL.md")" = "$docx_checksum"
 test "$(cksum "$TEST_HOME/.codex/skills/pdf/SKILL.md")" = "$pdf_checksum"
 test ! -f "$TEST_HOME/.codex/hooks/hooks.json"
 
-# That copy of cso is the installer's own: the manifest lists it. gstack
-# generates cso on this run, so the slot must be handed back to the generated
+# That copy of qa is the installer's own: the manifest lists it. gstack
+# generates qa on this run, so the slot must be handed back to the generated
 # skill instead of keeping, through every later pin bump, the payload it was
 # copied from.
-grep -qx 'skills/cso' "$TEST_HOME/.codex/.my-codex-manifest.txt"
-test -f "$renamed_cso_alias/SKILL.md"
-test ! -e "$TEST_HOME/.codex/skills/gstack-cso"
-test ! -L "$TEST_HOME/.codex/skills/gstack-cso"
-assert_generated_slot "$renamed_cso_alias" "$generated_skills/gstack-cso"
+grep -qx 'skills/qa' "$TEST_HOME/.codex/.my-codex-manifest.txt"
+test -f "$renamed_qa_alias/SKILL.md"
+test ! -e "$TEST_HOME/.codex/skills/gstack-qa"
+test ! -L "$TEST_HOME/.codex/skills/gstack-qa"
+assert_generated_slot "$renamed_qa_alias" "$generated_skills/gstack-qa"
 
 # Both replaced slots differ from the generated skill, so each one is moved to
 # backups/ with a one-line notice instead of being deleted: the user's retro
@@ -940,9 +940,9 @@ test -n "$retro_backup"
 test "$(cat "$retro_backup/user-notes.md")" = "my retro notes"
 test "$(grep -cF "skills/retro replaced by the generated skill; the previous copy is in $retro_backup" "$TMP_ROOT/reinstall.out")" = "1"
 assert_generated_slot "$user_retro" "$generated_skills/gstack-retro"
-cso_backup="$(find "$TEST_HOME/.codex/backups" -maxdepth 1 -name 'skill-cso-*' | head -n 1)"
-test -n "$cso_backup"
-test -f "$cso_backup/SKILL.md"
+qa_backup="$(find "$TEST_HOME/.codex/backups" -maxdepth 1 -name 'skill-qa-*' | head -n 1)"
+test -n "$qa_backup"
+test -f "$qa_backup/SKILL.md"
 
 # The config.toml diff above already proves the MCP tables were not re-appended;
 # assert the count directly too, since a duplicate table is the failure mode that

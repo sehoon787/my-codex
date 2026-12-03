@@ -98,7 +98,7 @@ After classifying intent, consider whether a skill would genuinely add value ove
 Signal categories (loose heuristics, not rigid rules):
 - High completion risk (large scope, many parts) → persistence/planning skills: writing-plans, executing-plans, verification-before-completion
 - Ambiguity (vague requirements, unclear criteria) → discovery skills: brainstorming
-- Safety-sensitive (auth, secrets, config) → security workflows: gstack /cso, security-scan
+- Safety-sensitive (auth, secrets, config) → security workflows: security-reviewer agent, security-scan
 - Unknown root cause ("it doesn't work") → investigation: click-path-audit
 - Quality concern (AI code, no tests, post-impl doubt) → QA skills: test-driven-development, ai-regression-testing
 - Knowledge gap (new codebase, unfamiliar library) → onboarding: codebase-onboarding, documentation-lookup
@@ -123,7 +123,7 @@ Domain routing table:
 - QA/testing → /qa, /qa-only (web app QA)
 - Debugging → systematic-debugging (bug root cause investigation)
 - Benchmark → /benchmark (performance measurement)
-- Security audit → /cso (security audit/threat modeling)
+- Security audit → security-reviewer agent (security audit/threat modeling)
 - Deploy → /gstack-ship, /land-and-deploy (test→PR→deploy)
 - Monitoring → /canary (post-deploy canary)
 - Safety guard → /guard, /careful, /freeze (block destructive commands)
@@ -136,7 +136,7 @@ Domain routing table:
 
 If gstack is not installed, fall back naturally to Priority 1–4.
 
-Keyword → skill mappings (including semantically equivalent requests in any language): "review"/"code review" → gstack /review, "QA"/"qa" → gstack /qa or /qa-only ("ultraqa" is omc-mode-only — route there only inside an active ultrawork/autopilot mode session, not as a standalone default), "deploy"/"ship" → gstack /gstack-ship, "security audit" → gstack /cso, "pre-commit security" → security-scan, "debug"/"investigate" → systematic-debugging, "sprint"/"end-to-end"/"e2e implementation" → gstack-sprint skill, "research" → deep-research (multi-source, cited report) or exa-search (targeted neural web/code search), "plan" → gstack /autoplan (plan-review automation) or the prometheus agent (interview-driven planning).
+Keyword → skill mappings (including semantically equivalent requests in any language): "review"/"code review" → gstack /review, "QA"/"qa" → gstack /qa or /qa-only ("ultraqa" is omc-mode-only — route there only inside an active ultrawork/autopilot mode session, not as a standalone default), "deploy"/"ship" → gstack /gstack-ship, "security audit" → security-reviewer agent, "pre-commit security" → security-scan, "debug"/"investigate" → systematic-debugging, "sprint"/"end-to-end"/"e2e implementation" → gstack-sprint skill, "research" → deep-research (multi-source, cited report) or exa-search (targeted neural web/code search), "plan" → gstack /autoplan (plan-review automation) or the prometheus agent (interview-driven planning).
 
 gstack 3-Phase Sprint Workflow:
 When handling end-to-end feature requests or deployment workflows, execute in 3 phases:

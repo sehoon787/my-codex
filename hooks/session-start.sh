@@ -133,8 +133,9 @@ if [ "$_vc_today" != "$_vc_last" ]; then
 
         if [ -d "$_repo_dir/hooks" ]; then
           # Codex reads lifecycle hooks from $CODEX_HOME/hooks.json (root), not hooks/.
+          # merge-hooks.js below merges the registry there; a plain copy would
+          # drop hook groups other tools added.
           rm -f "$HOME/.codex/hooks/hooks.json" 2>/dev/null || true
-          cp "$_repo_dir/hooks/hooks.json" "$HOME/.codex/hooks.json" 2>/dev/null || true
           for _hf in "$_repo_dir/hooks/"*.js; do
             [ -f "$_hf" ] && cp "$_hf" "$HOME/.codex/hooks/" 2>/dev/null || true
           done

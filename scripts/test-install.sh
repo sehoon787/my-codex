@@ -880,6 +880,13 @@ pdf_checksum="$(cksum "$TEST_HOME/.codex/skills/pdf/SKILL.md")"
 
 # A second install must not re-append AGENTS.md sections, re-insert hooks = true,
 # or move hooks.json: snapshot the three managed files and diff them after.
+# Hook groups another tool (Orca) added must keep their exact positions too.
+test -f "$TEST_HOME/.codex/hooks/.my-codex-hooks.json"
+grep -qx 'hooks/.my-codex-hooks.json' "$TEST_HOME/.codex/.my-codex-manifest.txt"
+node -e 'const fs = require("fs"), f = process.argv[1], j = JSON.parse(fs.readFileSync(f, "utf8"));
+const orca = { hooks: [{ type: "command", command: ": orca-agent-hook-form=1; orca-hook" }] };
+j.hooks.PreToolUse.splice(1, 0, orca); j.hooks.PermissionRequest = [orca];
+fs.writeFileSync(f, JSON.stringify(j, null, 2) + "\n")' "$TEST_HOME/.codex/hooks.json"
 mkdir -p "$TMP_ROOT/idempotency-before"
 cp "$TEST_HOME/.codex/hooks.json" "$TMP_ROOT/idempotency-before/hooks.json"
 cp "$TEST_HOME/.codex/config.toml" "$TMP_ROOT/idempotency-before/config.toml"
@@ -1264,6 +1271,14 @@ HOME="$LEGACY_HOME" node "$REPO_ROOT/scripts/merge-hooks.js" > "$TMP_ROOT/merge-
 test -f "$LEGACY_HOME/.codex/hooks.json"
 test ! -f "$LEGACY_HOME/.codex/hooks/hooks.json"
 diff -u "$REPO_ROOT/hooks/hooks.json" "$LEGACY_HOME/.codex/hooks.json"
+# ...and must merge, not copy: a foreign group keeps its slot and its event.
+node -e 'const fs = require("fs"), f = process.argv[1], j = JSON.parse(fs.readFileSync(f, "utf8"));
+j.hooks.Stop.unshift({ hooks: [{ type: "command", command: ": orca-agent-hook-form=1; orca-hook" }] });
+j.hooks.Interrupt = [j.hooks.Stop[0]];
+fs.writeFileSync(f, JSON.stringify(j, null, 2) + "\n")' "$LEGACY_HOME/.codex/hooks.json"
+cp "$LEGACY_HOME/.codex/hooks.json" "$TMP_ROOT/legacy-hooks-foreign.json"
+HOME="$LEGACY_HOME" node "$REPO_ROOT/scripts/merge-hooks.js" > "$TMP_ROOT/merge-hooks-2.out"
+diff -u "$TMP_ROOT/legacy-hooks-foreign.json" "$LEGACY_HOME/.codex/hooks.json"
 
 # A user's own [shell_environment_policy] is left byte-identical and gets no archify key.
 POLICY_HOME="$TMP_ROOT/policy-home"

@@ -8,6 +8,7 @@
 const fs = require('fs');
 const path = require('path');
 const os = require('os');
+const { installHooksJson } = require('./merge-hooks-json');
 
 const repoRoot = path.resolve(__dirname, '..');
 const sourceDir = path.join(repoRoot, 'hooks');
@@ -32,7 +33,15 @@ for (const entry of fs.readdirSync(sourceDir)) {
 
 const registrySource = path.join(sourceDir, REGISTRY);
 if (fs.existsSync(registrySource)) {
-  fs.copyFileSync(registrySource, path.join(codexRoot, REGISTRY));
+  // Merge, not copy: hook groups other tools added must keep their positions.
+  const record = path.join(targetDir, '.my-codex-hooks.json');
+  try {
+    installHooksJson(path.join(codexRoot, REGISTRY), registrySource, record);
+    // Refresh the ownership record only once the merge it describes succeeded.
+    fs.copyFileSync(registrySource, record);
+  } catch (err) {
+    process.stderr.write(`WARNING: could not merge hooks into ${path.join(codexRoot, REGISTRY)}: ${err.message}\n`);
+  }
   fs.rmSync(path.join(targetDir, REGISTRY), { force: true });
 }
 

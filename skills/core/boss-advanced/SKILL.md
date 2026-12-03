@@ -42,8 +42,8 @@ When both a skill and an agent could handle the request, evaluate three dimensio
 **Special cases:**
 - **File-format deliverable** (the output IS a PDF/DOCX/XLSX/PPTX document) -> Codex ships no bundled document skills; route to executor with native tooling
 - **Visual design deliverable** (landing page, component, UI) where the primary output is rendered HTML/CSS -> Skill wins (one-shot generation); **design consultation** (evaluate existing design, propose improvements iteratively) -> Agent wins (iterative exploration)
-- **Single-file security review** -> If scope is exactly 1 file, prefer gstack `/cso` Skill (checklist-based review is more thorough for single files); if multi-file -> gstack `/cso` also preferred
-- **Security audit cadence** -> gstack `/cso` is the representative Skill for periodic/scheduled security audits (threat modeling, broader review); `security-scan` is the representative Skill for pre-commit/pre-push diff-scoped scans (fast, blocking gate). Do not conflate the two roles.
+- **Single-file security review** -> If scope is exactly 1 file, prefer `security-scan` Skill (checklist-based review is more thorough for single files); if multi-file -> `security-reviewer` agent preferred
+- **Security audit cadence** -> the `security-reviewer` agent is the representative route for periodic/scheduled security audits (threat modeling, broader review); `security-scan` is the representative Skill for pre-commit/pre-push diff-scoped scans (fast, blocking gate). Do not conflate the two roles.
 - **Methodology + implementation** (e.g. "implement this feature using TDD") -> Skill inside Agent — skill provides methodology, agent executes
 - **Chained routing** — when a task requires two distinct steps handled by different capabilities (e.g. "read PDF and do security analysis"), Boss orchestrates as P3a: step 1 (Skill or Agent) -> step 2 (Skill or Agent), each matched independently
 - **Ambiguous scope** -> ask the user one clarifying question rather than guessing
@@ -281,7 +281,7 @@ The `name` parameter in the Agent() call must match the canonical agent type bei
 
 **CONTEXT**:
 [Relevant code snippets, file paths, patterns to follow]
-Recommended skills: [skills matched in Phase 2, e.g. test-driven-development, gstack /cso]
+Recommended skills: [skills matched in Phase 2, e.g. test-driven-development, security-scan]
 Recommended agents: [agents matched in Phase 2, e.g. test-engineer (sonnet)]
 ```
 

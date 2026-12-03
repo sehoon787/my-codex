@@ -6,7 +6,6 @@
       "priority": 100,
       "members": [
         { "name": "security-reviewer", "kind": "agent" },
-        { "name": "cso", "kind": "skill" },
         { "name": "security-scan", "kind": "skill" }
       ],
       "description_keywords": ["security", "vulnerab", "owasp", "threat model", "secret scanning"],

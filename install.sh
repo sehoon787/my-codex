@@ -2108,13 +2108,18 @@ rm -f "$CODEX_ROOT/hooks/hooks.json"
 if [ -f "$REPO_ROOT/hooks/hooks.json" ]; then
   # Merge into an existing hooks.json so groups other tools added (Orca) keep
   # their positions; .my-codex-hooks.json records what this install owns.
+  # The record is refreshed only when the merge it describes succeeded.
   if [ -f "$CODEX_ROOT/hooks.json" ]; then
-    node "$REPO_ROOT/scripts/merge-hooks-json.js" "$CODEX_ROOT/hooks.json" "$REPO_ROOT/hooks/hooks.json" "$CODEX_ROOT/hooks/.my-codex-hooks.json" \
-      | sed 's/^/  /' || echo "  WARNING: could not merge hooks into $CODEX_ROOT/hooks.json"
+    if merge_out="$(node "$REPO_ROOT/scripts/merge-hooks-json.js" "$CODEX_ROOT/hooks.json" "$REPO_ROOT/hooks/hooks.json" "$CODEX_ROOT/hooks/.my-codex-hooks.json")"; then
+      printf '%s\n' "$merge_out" | sed 's/^/  /'
+      cp "$REPO_ROOT/hooks/hooks.json" "$CODEX_ROOT/hooks/.my-codex-hooks.json"
+    else
+      echo "  WARNING: could not merge hooks into $CODEX_ROOT/hooks.json; left it unchanged"
+    fi
   else
     cp "$REPO_ROOT/hooks/hooks.json" "$CODEX_ROOT/hooks.json"
+    cp "$REPO_ROOT/hooks/hooks.json" "$CODEX_ROOT/hooks/.my-codex-hooks.json"
   fi
-  cp "$REPO_ROOT/hooks/hooks.json" "$CODEX_ROOT/hooks/.my-codex-hooks.json"
   add_manifest_entry "hooks.json"
   add_manifest_entry "hooks/.my-codex-hooks.json"
   # A CODEX_HOME that is not $CODEX_ROOT but links its hooks/ here (an Orca

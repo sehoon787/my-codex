@@ -3,6 +3,9 @@
 'use strict';
 const fs = require('fs'), os = require('os'), path = require('path'), cp = require('child_process');
 const SCRIPT = path.resolve(__dirname, '..', 'scripts', 'merge-hooks-json.js');
+const SELF_HEAL = path.resolve(__dirname, '..', 'scripts', 'merge-hooks.js');
+// Scripts "shipped" next to each test's source.json, the way hooks/ ships them.
+const SHIPPED = ['session-start.sh', 'agent-budget-guard.js', 'stop-a.js', 'stop-b.js', 'stop-c.js', 'compact.js', 'stop-old.js', 'gone.js', 'gone-too.js'];
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'merge-hooks-json-test-'));
 process.on('exit', () => fs.rmSync(tmp, { recursive: true, force: true }));
 
@@ -17,6 +20,7 @@ let n = 0;
 function setup(existing) {
   const dir = path.join(tmp, String(n++));
   fs.mkdirSync(dir);
+  for (const name of SHIPPED) fs.writeFileSync(path.join(dir, name), '');
   if (existing !== undefined) fs.writeFileSync(path.join(dir, 'hooks.json'), typeof existing === 'string' ? existing : JSON.stringify(existing, null, 2) + '\n');
   return dir;
 }
@@ -115,6 +119,40 @@ const source = { hooks: {
   check('invalid JSON prints a WARNING', /^WARNING:/m.test(r.stdout));
   check('invalid original kept as .bak-my-codex-invalid', read(dir, 'hooks.json.bak-my-codex-invalid') === '{ not json');
   check('source installed after invalid JSON', read(dir) === read(dir, 'source.json'));
+}
+
+// 6. A user's own script under ~/.codex/hooks/ that my-codex does not ship stays foreign.
+{
+  const own = group('bash ~/.codex/hooks/my-own-notify.sh');
+  const dir = setup({ hooks: { Stop: [mine('stop-a'), own] } });
+  run(dir, source);
+  check("user's own /.codex/hooks/ script keeps its group and slot", JSON.stringify(commands(json(dir).hooks.Stop)) === JSON.stringify([
+    'node "$HOME/.codex/hooks/stop-a.js"', 'bash ~/.codex/hooks/my-own-notify.sh', 'node "$HOME/.codex/hooks/stop-b.js"']));
+}
+
+// 7. A symlinked hooks.json stays a link; the file it points to is updated.
+{
+  const dir = setup({ hooks: { Stop: [orca('Stop')] } });
+  fs.renameSync(path.join(dir, 'hooks.json'), path.join(dir, 'real.json'));
+  fs.symlinkSync('real.json', path.join(dir, 'hooks.json'));
+  run(dir, source);
+  check('symlinked hooks.json is still a link', fs.lstatSync(path.join(dir, 'hooks.json')).isSymbolicLink());
+  check('link target holds the merged hooks', JSON.parse(read(dir, 'real.json')).hooks.Stop.length === 3);
+  check('no temp file left behind', !fs.readdirSync(dir).some((f) => f.includes('.tmp-')));
+}
+
+// 8. A failed merge leaves the ownership record alone (self-heal path) and exits non-zero (CLI).
+{
+  const home = setup();
+  fs.mkdirSync(path.join(home, '.codex', 'hooks'), { recursive: true });
+  fs.mkdirSync(path.join(home, '.codex', 'hooks.json')); // unreadable as a file: the merge throws
+  const record = path.join(home, '.codex', 'hooks', '.my-codex-hooks.json');
+  fs.writeFileSync(record, 'previous record');
+  const r = cp.spawnSync('node', [SELF_HEAL], { encoding: 'utf8', env: { ...process.env, HOME: home } });
+  check('self-heal survives a failed merge with a WARNING', r.status === 0 && /WARNING: could not merge hooks/.test(r.stderr));
+  check('self-heal keeps the old record when the merge failed', fs.readFileSync(record, 'utf8') === 'previous record');
+  const cli = cp.spawnSync('node', [SCRIPT, path.join(home, '.codex', 'hooks.json'), path.join(__dirname, '..', 'hooks', 'hooks.json')], { encoding: 'utf8' });
+  check('CLI exits non-zero when the merge fails', cli.status !== 0);
 }
 
 process.exit(results.every(Boolean) ? 0 : 1);

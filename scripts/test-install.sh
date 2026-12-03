@@ -609,6 +609,8 @@ test -x "$TEST_HOME/.codex/git-hooks/post-commit"
 grep -q 'multi_agent = true' "$TEST_HOME/.codex/config.toml"
 ! grep -q 'child_agents_md' "$TEST_HOME/.codex/config.toml" || fail "config.toml still sets child_agents_md"
 grep -q 'max_threads = 8' "$TEST_HOME/.codex/config.toml"
+test "$(grep -c '^\[shell_environment_policy\.set\]$' "$TEST_HOME/.codex/config.toml")" = "1"
+test "$(grep -c '^ARCHIFY_UPDATE_CHECK_DISABLED = "1"$' "$TEST_HOME/.codex/config.toml")" = "1"
 
 # Codex reads lifecycle hooks from $CODEX_HOME/hooks.json (root) and only when
 # features.hooks is on. The pre-fix installer wrote hooks/hooks.json and never set
@@ -949,6 +951,7 @@ test -f "$cso_backup/SKILL.md"
 # would make Codex reject the whole file.
 test "$(grep -c '^\[mcp_servers\.serena\]' "$TEST_HOME/.codex/config.toml")" = "1"
 test "$(grep -c '^\[mcp_servers\.headroom\]' "$TEST_HOME/.codex/config.toml")" = "1"
+test "$(grep -c '^\[shell_environment_policy\.set\]$' "$TEST_HOME/.codex/config.toml")" = "1"
 assert_toml_parses "$TEST_HOME/.codex/config.toml"
 test "$(grep -c '^serena-agent v1.7.0$' "$UV_STATE")" = "1"
 test "$(grep -c '^headroom-ai v0.40.0$' "$UV_STATE")" = "1"
@@ -1221,14 +1224,15 @@ assert_features_hooks_enabled "$LEGACY_HOME/.codex/config.toml"
 test "$(awk 'f && /^\[/ { exit } /^[[:space:]]*\[[[:space:]]*features[[:space:]]*\][[:space:]]*(#.*)?$/ { f = 1 } f' "$LEGACY_HOME/.codex/config.toml" | grep -c '^hooks = true$')" = "1"
 test "$(grep -cE '^[[:space:]]*\[[[:space:]]*features[[:space:]]*\][[:space:]]*(#.*)?$' "$LEGACY_HOME/.codex/config.toml")" = "1"
 python3 -c "import sys,tomllib; tomllib.load(open(sys.argv[1],'rb'))" "$LEGACY_HOME/.codex/config.toml"
+test "$(grep -c '^\[shell_environment_policy\.set\]$' "$LEGACY_HOME/.codex/config.toml")" = "1"
 grep -q '^command = "npx"$' "$LEGACY_HOME/.codex/config.toml"
 # The pre-existing trailing [mcp_servers.context7] table must stay intact. The
 # installer appends the serena and headroom tables after it, which is legal, but
 # a bare KEY appended at EOF would silently join context7 -- so the first
-# non-blank line after `command = "npx"` has to be a table header or nothing.
+# non-blank line after `command = "npx"` has to be a table header, a comment or nothing.
 line_after_context7="$(awk '/^command = "npx"$/ { found = 1; next } found && NF { print; exit }' "$LEGACY_HOME/.codex/config.toml")"
 case "${line_after_context7:-[}" in
-  '['*) ;;
+  '['*|'#'*) ;;
   *) echo "FAIL: bare key appended after the context7 table: $line_after_context7" >&2; exit 1 ;;
 esac
 test -f "$LEGACY_HOME/.codex/hooks.json"
@@ -1260,5 +1264,18 @@ HOME="$LEGACY_HOME" node "$REPO_ROOT/scripts/merge-hooks.js" > "$TMP_ROOT/merge-
 test -f "$LEGACY_HOME/.codex/hooks.json"
 test ! -f "$LEGACY_HOME/.codex/hooks/hooks.json"
 diff -u "$REPO_ROOT/hooks/hooks.json" "$LEGACY_HOME/.codex/hooks.json"
+
+# A user's own [shell_environment_policy] is left byte-identical and gets no archify key.
+POLICY_HOME="$TMP_ROOT/policy-home"
+mkdir -p "$POLICY_HOME/.codex" "$POLICY_HOME/.agents/skills" "$POLICY_HOME/.claude/skills"
+printf '[shell_environment_policy]\ninherit = "core"\n' > "$POLICY_HOME/.codex/config.toml"
+HOME="$POLICY_HOME" PATH="$BIN_DIR:$PATH" MY_CODEX_TEST_LOG="$LOG_FILE" MY_CODEX_TEST_UV_STATE="$UV_STATE" \
+  bash "$REPO_ROOT/install.sh" > "$TMP_ROOT/install-policy.out"
+test "$(grep -c 'shell_environment_policy' "$POLICY_HOME/.codex/config.toml")" = "1"
+test "$(grep -c '^inherit = "core"$' "$POLICY_HOME/.codex/config.toml")" = "1"
+test "$(grep -A1 '^\[shell_environment_policy\]$' "$POLICY_HOME/.codex/config.toml" | tail -n 1)" = 'inherit = "core"'
+! grep -q 'ARCHIFY_UPDATE_CHECK_DISABLED' "$POLICY_HOME/.codex/config.toml" || fail "user's shell_environment_policy was modified"
+grep -q 'has its own shell_environment_policy' "$TMP_ROOT/install-policy.out"
+python3 -c "import sys,tomllib; tomllib.load(open(sys.argv[1],'rb'))" "$POLICY_HOME/.codex/config.toml"
 
 echo "Install smoke test passed"

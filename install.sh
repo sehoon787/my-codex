@@ -2323,6 +2323,25 @@ else
   echo "  config.toml: compact_prompt already set"
 fi
 
+# archify (v3.3+) makes a bounded network call to check for a newer release when it
+# delivers a diagram, and shows an update notice in the page. archify is tag-pinned
+# here, so its updates follow the my-codex pin. Codex passes
+# [shell_environment_policy.set] variables to the commands it runs. A config that
+# already has its own shell_environment_policy is the user's: it is never rewritten.
+if ! grep -q 'shell_environment_policy' "$CONFIG_FILE" 2>/dev/null; then
+  cat >> "$CONFIG_FILE" << 'TOML'
+
+# my-codex: archify updates follow the my-codex pin
+[shell_environment_policy.set]
+ARCHIFY_UPDATE_CHECK_DISABLED = "1"
+TOML
+  echo "  config.toml: set shell_environment_policy.set.ARCHIFY_UPDATE_CHECK_DISABLED"
+elif grep -q 'ARCHIFY_UPDATE_CHECK_DISABLED' "$CONFIG_FILE" 2>/dev/null; then
+  echo "  config.toml: ARCHIFY_UPDATE_CHECK_DISABLED already set, kept"
+else
+  echo "  config.toml: has its own shell_environment_policy; add ARCHIFY_UPDATE_CHECK_DISABLED = \"1\" under [shell_environment_policy.set] to turn off archify's update check"
+fi
+
 # The main session's model is config.toml's top-level `model` key. Set it
 # when absent, and prepend it since a `model =` after the first [table]
 # header belongs to that table and does not count as top-level. When present,

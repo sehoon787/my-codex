@@ -1683,9 +1683,33 @@ if [ "$SKIP_GSTACK" = "0" ]; then
 
     # Run gstack setup
     if [ -d "$GSTACK_DIR" ] && command -v bun >/dev/null 2>&1 && [ -f "$GSTACK_DIR/setup" ]; then
+      # gstack's setup links only its Core pack (packs/skill-packs.json) unless
+      # GSTACK_SKILL_INCLUDES names more, so ask for every allowlisted name the
+      # registry knows; an unknown name would make setup stop and install
+      # nothing. A gstack without the registry never reads the variable.
+      gstack_includes=""
+      if [ -f "$GSTACK_DIR/packs/skill-packs.json" ]; then
+        # shellcheck disable=SC2086  # deliberate re-split of newline allowlist
+        gstack_includes="$(node -e '
+          const registry = JSON.parse(require("fs").readFileSync(process.argv[1], "utf8"));
+          const known = new Set(Object.values(registry.packs || {}).flatMap((pack) => pack.skills || []));
+          const names = process.argv.slice(2).map((name) => (name.startsWith("gstack-") && name !== "gstack-upgrade" ? name.slice(7) : name));
+          const unknown = names.filter((name) => !known.has(name));
+          if (unknown.length) console.error("  [gstack] NOTICE: not in gstack'"'"'s skill-pack registry, so not requested from setup: " + unknown.join(" "));
+          process.stdout.write(names.filter((name) => known.has(name)).join(","));
+        ' "$GSTACK_DIR/packs/skill-packs.json" $GSTACK_SKILL_ALLOWLIST)" || {
+          echo "  [gstack] WARNING: could not read $GSTACK_DIR/packs/skill-packs.json; gstack setup links only its Core pack"
+          gstack_includes=""
+        }
+      fi
       # Pin setup to this install root. An inherited CODEX_HOME (for example
       # while testing with HOME overridden) must not mutate another profile.
-      (cd "$GSTACK_DIR" && CODEX_HOME="$CODEX_ROOT" ./setup --host codex 2>/dev/null || true)
+      # Its stderr stays hidden unless setup fails.
+      gstack_setup_rc=0
+      { gstack_setup_err="$( (cd "$GSTACK_DIR" && GSTACK_SKILL_INCLUDES="$gstack_includes" CODEX_HOME="$CODEX_ROOT" ./setup --host codex) 2>&1 1>&3 )" || gstack_setup_rc=$?; } 3>&1
+      if [ "$gstack_setup_rc" -ne 0 ]; then
+        echo "  [gstack] WARNING: gstack setup failed (exit $gstack_setup_rc), so gstack skills may be missing: $(printf '%s\n' "$gstack_setup_err" | grep -v '^[[:space:]]*$' | tail -n 3 | tr '\n' ' ')"
+      fi
     fi
 
     # Restore SKILL.md files if deleted by gen:skill-docs

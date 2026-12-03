@@ -924,6 +924,9 @@ remove_manifest_paths() {
       # User-owned: what the user approved through the learning loop. Never
       # removed, even if a manifest lists it.
       skills/learned-*|learned-rules|learned-rules/*) continue ;;
+      # Merged in place at [3.5/7]: deleting them here would drop the hook
+      # groups other tools added and the record of which groups are ours.
+      hooks.json|hooks/.my-codex-hooks.json) continue ;;
       skills/*)
         skill_name="${rel_path#skills/}"
         if [ "$skill_name" != "gstack" ] && [ "$skill_name" = "${skill_name%%/*}" ]; then
@@ -1872,7 +1875,7 @@ if [ "$SKIP_GSTACK" = "0" ]; then
 fi
 
 # ── 2e. Upstream: archify (diagram skill) ──
-# Tag-pinned (v3.0.1), not branch-tracked: the skill's renderer CLI and schema
+# Tag-pinned (v3.3.4), not branch-tracked: the skill's renderer CLI and schema
 # shapes are what boss.toml routes to, so it moves on a deliberate bump only.
 # The installable unit is the repo's top-level archify/ directory (the same one
 # `npx skills add tt-a1i/archify -g` installs); the rest of the repo is docs,
@@ -2103,8 +2106,22 @@ mkdir -p "$CODEX_ROOT/hooks"
 # Older my-codex installs wrote hooks/hooks.json; remove that stale copy on upgrade.
 rm -f "$CODEX_ROOT/hooks/hooks.json"
 if [ -f "$REPO_ROOT/hooks/hooks.json" ]; then
-  cp "$REPO_ROOT/hooks/hooks.json" "$CODEX_ROOT/hooks.json"
+  # Merge into an existing hooks.json so groups other tools added (Orca) keep
+  # their positions; .my-codex-hooks.json records what this install owns.
+  # The record is refreshed only when the merge it describes succeeded.
+  if [ -f "$CODEX_ROOT/hooks.json" ]; then
+    if merge_out="$(node "$REPO_ROOT/scripts/merge-hooks-json.js" "$CODEX_ROOT/hooks.json" "$REPO_ROOT/hooks/hooks.json" "$CODEX_ROOT/hooks/.my-codex-hooks.json")"; then
+      printf '%s\n' "$merge_out" | sed 's/^/  /'
+      cp "$REPO_ROOT/hooks/hooks.json" "$CODEX_ROOT/hooks/.my-codex-hooks.json"
+    else
+      echo "  WARNING: could not merge hooks into $CODEX_ROOT/hooks.json; left it unchanged"
+    fi
+  else
+    cp "$REPO_ROOT/hooks/hooks.json" "$CODEX_ROOT/hooks.json"
+    cp "$REPO_ROOT/hooks/hooks.json" "$CODEX_ROOT/hooks/.my-codex-hooks.json"
+  fi
   add_manifest_entry "hooks.json"
+  add_manifest_entry "hooks/.my-codex-hooks.json"
   # A CODEX_HOME that is not $CODEX_ROOT but links its hooks/ here (an Orca
   # account home) has its own hooks.json; register the agent budget hooks in it
   # without touching its other entries, config.toml or auth.
@@ -2321,6 +2338,25 @@ if ! grep -qE '^[[:space:]]*compact_prompt[[:space:]]*=' "$CONFIG_FILE" 2>/dev/n
   echo "  config.toml: set compact_prompt"
 else
   echo "  config.toml: compact_prompt already set"
+fi
+
+# archify (v3.3+) makes a bounded network call to check for a newer release when it
+# delivers a diagram, and shows an update notice in the page. archify is tag-pinned
+# here, so its updates follow the my-codex pin. Codex passes
+# [shell_environment_policy.set] variables to the commands it runs. A config that
+# already has its own shell_environment_policy is the user's: it is never rewritten.
+if ! grep -q 'shell_environment_policy' "$CONFIG_FILE" 2>/dev/null; then
+  cat >> "$CONFIG_FILE" << 'TOML'
+
+# my-codex: archify updates follow the my-codex pin
+[shell_environment_policy.set]
+ARCHIFY_UPDATE_CHECK_DISABLED = "1"
+TOML
+  echo "  config.toml: set shell_environment_policy.set.ARCHIFY_UPDATE_CHECK_DISABLED"
+elif grep -q 'ARCHIFY_UPDATE_CHECK_DISABLED' "$CONFIG_FILE" 2>/dev/null; then
+  echo "  config.toml: ARCHIFY_UPDATE_CHECK_DISABLED already set, kept"
+else
+  echo "  config.toml: has its own shell_environment_policy; add ARCHIFY_UPDATE_CHECK_DISABLED = \"1\" under [shell_environment_policy.set] to turn off archify's update check"
 fi
 
 # The main session's model is config.toml's top-level `model` key. Set it

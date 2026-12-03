@@ -3,7 +3,18 @@ set -euo pipefail
 
 REPO="$(cd "$(dirname "$0")/.." && pwd)"
 TMP="$(mktemp -d)"
-trap 'rm -rf "$TMP"' EXIT
+# The helper under test starts codeburn detached, so the shim reparents to PID 1.
+# Stop every shim this run started (recorded pids, then anything running from
+# $TMP/shim) before removing $TMP.
+stop_shims() {
+  local pid_file shim_pid
+  while IFS= read -r pid_file; do
+    shim_pid="$(cat "$pid_file" 2>/dev/null || true)"
+    [ -n "$shim_pid" ] && kill "$shim_pid" 2>/dev/null || true
+  done < <(find "${TMP:?}" -name codeburn-shim.pid 2>/dev/null)
+  pkill -f "${TMP:?}/shim/" 2>/dev/null || true
+}
+trap 'stop_shims; rm -rf "${TMP:?}"' EXIT
 SHIM="$TMP/shim"
 mkdir -p "$SHIM"
 
@@ -122,11 +133,11 @@ case "${CODEBURN_SHIM_MODE:-success}" in
   success)
     touch "$SHIM_STATE/codeburn-healthy"
     trap 'rm -f "$SHIM_STATE/codeburn-healthy"; exit 0' TERM INT EXIT
-    while :; do sleep 0.1; done
+    while [ -e "$0" ] && [ "$SECONDS" -lt 120 ]; do sleep 0.1; done
     ;;
   failure)
     trap 'exit 0' TERM INT
-    while :; do sleep 0.1; done
+    while [ -e "$0" ] && [ "$SECONDS" -lt 120 ]; do sleep 0.1; done
     ;;
   *) exit 1 ;;
 esac
@@ -527,5 +538,10 @@ kill -0 "$codeburn_pid" 2>/dev/null && fail "signaled helper left codeburn runni
 run_helper signal env CODEBURN_SHIM_MODE=success HEADROOM_SHIM_MODE=native
 assert_contains "$TMP/signal/output" "codeburn web: STARTED"
 cleanup_pid "$TMP/signal/shared/codeburn.pid"
+
+# No codeburn shim from this run may outlive it.
+stop_shims
+sleep 0.3
+! pgrep -f "$TMP/shim/" > /dev/null || fail "codeburn shim survived cleanup"
 
 echo "Shared local service tests passed"

@@ -439,7 +439,7 @@ headroom install apply --profile agent-harness-shared --preset persistent-servic
 | 来源 | SHA | 日期 | 差异 |
 |--------|-----|------|------|
 | [everything-claude-code](https://github.com/affaan-m/everything-claude-code) | `4adeee6` | 2026-11-26 | [compare](https://github.com/affaan-m/everything-claude-code/compare/4adeee6...HEAD) |
-| [gstack](https://github.com/garrytan/gstack) | `3d43552` | 2026-12-03 | [compare](https://github.com/garrytan/gstack/compare/3d43552...HEAD) |
+| [gstack](https://github.com/garrytan/gstack) | `1137c3a` | 2026-12-04 | [compare](https://github.com/garrytan/gstack/compare/1137c3a...HEAD) |
 | [oh-my-codex](https://github.com/Yeachan-Heo/oh-my-codex) | `8fb138d` | 2026-12-03 | [compare](https://github.com/Yeachan-Heo/oh-my-codex/compare/8fb138d...HEAD) |
 | [superpowers](https://github.com/obra/superpowers) | `22f0b46` | 2026-11-13 | [compare](https://github.com/obra/superpowers/compare/22f0b46...HEAD) |
 | [archify](https://github.com/tt-a1i/archify) | `0bca221` (`v3.3.4`) | 2026-12-01 | [compare](https://github.com/tt-a1i/archify/compare/0bca221...HEAD) |

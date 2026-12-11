@@ -439,8 +439,8 @@ git 서브모듈로 연결합니다. 고정 커밋은 `.gitmodules`가 기본으
 | 출처 | SHA | 날짜 | 비교 |
 |--------|-----|------|------|
 | [everything-claude-code](https://github.com/affaan-m/everything-claude-code) | `4adeee6` | 2026-11-26 | [compare](https://github.com/affaan-m/everything-claude-code/compare/4adeee6...HEAD) |
-| [gstack](https://github.com/garrytan/gstack) | `3d43552` | 2026-12-03 | [compare](https://github.com/garrytan/gstack/compare/3d43552...HEAD) |
-| [oh-my-codex](https://github.com/Yeachan-Heo/oh-my-codex) | `8fb138d` | 2026-12-03 | [compare](https://github.com/Yeachan-Heo/oh-my-codex/compare/8fb138d...HEAD) |
+| [gstack](https://github.com/garrytan/gstack) | `433f67e` | 2026-12-11 | [compare](https://github.com/garrytan/gstack/compare/433f67e...HEAD) |
+| [oh-my-codex](https://github.com/Yeachan-Heo/oh-my-codex) | `acee8c9` | 2026-12-11 | [compare](https://github.com/Yeachan-Heo/oh-my-codex/compare/acee8c9...HEAD) |
 | [superpowers](https://github.com/obra/superpowers) | `22f0b46` | 2026-11-13 | [compare](https://github.com/obra/superpowers/compare/22f0b46...HEAD) |
 | [archify](https://github.com/tt-a1i/archify) | `0bca221` (`v3.3.4`) | 2026-12-01 | [compare](https://github.com/tt-a1i/archify/compare/0bca221...HEAD) |
 

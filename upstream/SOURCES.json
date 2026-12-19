@@ -9,8 +9,8 @@
     "path": "upstream/ecc",
     "method": "submodule",
     "note": "ECC skills + rules",
-    "pinned_sha": "4adeee6732a12d1540f49a4d50a38ce8c97f9a53",
-    "pinned_date": "2026-11-26",
+    "pinned_sha": "794513ac4b188d2bca645a9e44e258c89c8ba92e",
+    "pinned_date": "2026-12-19",
     "license": "MIT"
   },
   "awesome-codex-subagents": {
@@ -23,8 +23,8 @@
     "path": "upstream/omx",
     "method": "submodule + npm-cli",
     "package": "oh-my-codex-sisyphus",
-    "pinned_sha": "8fb138daeae8d3dc4d3314988eadd18cf3f8372b",
-    "pinned_date": "2026-12-03",
+    "pinned_sha": "842a2c7d82aace8d6719d8257b39b283ef2f8d6f",
+    "pinned_date": "2026-12-19",
     "license": "MIT",
     "license_source": "package.json (no LICENSE file at repo root)"
   },
@@ -41,16 +41,16 @@
       "security-review",
       "design-system"
     ],
-    "pinned_sha": "3d435525a52473acc51edfe94e5e293294d6b52a",
-    "pinned_date": "2026-12-03",
+    "pinned_sha": "a3bc7ef01d78d38871ce38a06f0d6a465d2b0a0d",
+    "pinned_date": "2026-12-19",
     "license": "MIT"
   },
   "superpowers": {
     "repo": "https://github.com/obra/superpowers",
     "path": "upstream/superpowers",
     "method": "submodule",
-    "pinned_sha": "22f0b463e7a5e579904dd6211a520321035526f7",
-    "pinned_date": "2026-11-13",
+    "pinned_sha": "522986dabe61efd8bee711a6ffe30df679cf6195",
+    "pinned_date": "2026-12-19",
     "license": "MIT"
   },
   "my-claude": {

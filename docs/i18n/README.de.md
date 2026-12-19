@@ -439,10 +439,10 @@ Eingebunden über git-Submodule. Die gepinnten Commits verfolgt `.gitmodules` na
 
 | Quelle | SHA | Datum | Diff |
 |--------|-----|------|------|
-| [everything-claude-code](https://github.com/affaan-m/everything-claude-code) | `4adeee6` | 2026-11-26 | [compare](https://github.com/affaan-m/everything-claude-code/compare/4adeee6...HEAD) |
-| [gstack](https://github.com/garrytan/gstack) | `3d43552` | 2026-12-03 | [compare](https://github.com/garrytan/gstack/compare/3d43552...HEAD) |
-| [oh-my-codex](https://github.com/Yeachan-Heo/oh-my-codex) | `8fb138d` | 2026-12-03 | [compare](https://github.com/Yeachan-Heo/oh-my-codex/compare/8fb138d...HEAD) |
-| [superpowers](https://github.com/obra/superpowers) | `22f0b46` | 2026-11-13 | [compare](https://github.com/obra/superpowers/compare/22f0b46...HEAD) |
+| [everything-claude-code](https://github.com/affaan-m/everything-claude-code) | `794513a` | 2026-12-19 | [compare](https://github.com/affaan-m/everything-claude-code/compare/794513a...HEAD) |
+| [gstack](https://github.com/garrytan/gstack) | `a3bc7ef` | 2026-12-19 | [compare](https://github.com/garrytan/gstack/compare/a3bc7ef...HEAD) |
+| [oh-my-codex](https://github.com/Yeachan-Heo/oh-my-codex) | `842a2c7` | 2026-12-19 | [compare](https://github.com/Yeachan-Heo/oh-my-codex/compare/842a2c7...HEAD) |
+| [superpowers](https://github.com/obra/superpowers) | `522986d` | 2026-12-19 | [compare](https://github.com/obra/superpowers/compare/522986d...HEAD) |
 | [archify](https://github.com/tt-a1i/archify) | `0bca221` (`v3.3.4`) | 2026-12-01 | [compare](https://github.com/tt-a1i/archify/compare/0bca221...HEAD) |
 
 ---

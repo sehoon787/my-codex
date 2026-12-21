@@ -185,12 +185,12 @@ Boss cascades every request through a priority chain until the best match is fou
 
 | Complexity | Model | Used For |
 |-----------|-------|----------|
-| Top-level orchestration | `gpt-6.1-sol` (xhigh) | Boss, and the main session by default |
-| Deep analysis, architecture, review | `gpt-6-astra` | Oracle, Prometheus, Sisyphus, Hephaestus, Atlas, Metis, Momus, Tracer, Academic-English-Editor, architect, planner, code-reviewer, security-reviewer |
-| Standard implementation | `gpt-6.1-sol` | Librarian, Multimodal-Looker, executor, test-engineer, debugger, and 15 of the 17 pack agents |
+| Top-level orchestration | `gpt-6.2-sol` (xhigh) | Boss, and the main session by default |
+| Deep analysis, architecture, review | `gpt-6.3-astra` | Oracle, Prometheus, Sisyphus, Hephaestus, Atlas, Metis, Momus, Tracer, Academic-English-Editor, architect, planner, code-reviewer, security-reviewer |
+| Standard implementation | `gpt-6.2-sol` | Librarian, Multimodal-Looker, executor, test-engineer, debugger, and 15 of the 17 pack agents |
 | Quick lookup, light analysis | `gpt-6-luna` | data-analyst, prompt-regression-tester |
 
-The main session default is written as the top-level `model` in `~/.codex/config.toml` only when none is set; an existing value is kept. Oracle, Metis, and Momus form Boss's read-only **Advisor Group** on `gpt-6-astra`: Oracle for architecture trade-offs and unresolved root causes, Metis for ambiguous requests, Momus before a plan is executed. If an advisor hits a usage limit, Boss retries it once on `gpt-6.1-sol` and says so.
+The main session default is written as the top-level `model` in `~/.codex/config.toml` only when none is set; an existing value is kept. Oracle, Metis, and Momus form Boss's read-only **Advisor Group** on `gpt-6.3-astra`: Oracle for architecture trade-offs and unresolved root causes, Metis for ambiguous requests, Momus before a plan is executed. If an advisor hits a usage limit, Boss retries it once on `gpt-6.2-sol` and says so.
 
 The three tier IDs live in a single file, `scripts/model-tiers.sh`; `scripts/md-to-toml.sh` and `install.sh` both source it, and `scripts/check-model-drift.sh` fails the build if a model ID is hardcoded anywhere else in the scripts.
 
@@ -249,8 +249,8 @@ Every agent and skill above is allowlisted in [`scripts/skill-allowlists.sh`](./
 
 | Agent | Model | Role | Source |
 |-------|-------|------|--------|
-| Boss | gpt-6.1-sol xhigh | Dynamic runtime discovery → capability matching → optimal routing. Never writes code. | my-codex |
-| academic-english-editor | gpt-6-astra xhigh | Two-pass English academic-writing review and polish; apply-ready proposals, never edits | my-codex |
+| Boss | gpt-6.2-sol xhigh | Dynamic runtime discovery → capability matching → optimal routing. Never writes code. | my-codex |
+| academic-english-editor | gpt-6.3-astra xhigh | Two-pass English academic-writing review and polish; apply-ready proposals, never edits | my-codex |
 
 </details>
 
@@ -259,16 +259,16 @@ Every agent and skill above is allowlisted in [`scripts/skill-allowlists.sh`](./
 
 | Agent | Model | Role | Source |
 |-------|-------|------|--------|
-| Sisyphus | gpt-6-astra high | Intent classification → specialist delegation → verification | oh-my-openagent |
-| Hephaestus | gpt-6-astra high | Autonomous explore → plan → execute → verify | oh-my-openagent |
-| Atlas | gpt-6-astra high | Task decomposition + 4-stage QA verification | oh-my-openagent |
-| Oracle | gpt-6-astra xhigh | Strategic technical consulting (read-only) | oh-my-openagent |
-| Metis | gpt-6-astra high | Intent analysis, ambiguity detection | oh-my-openagent |
-| Momus | gpt-6-astra high | Plan feasibility review | oh-my-openagent |
-| Prometheus | gpt-6-astra xhigh | Interview-based detailed planning | oh-my-openagent |
-| Tracer | gpt-6-astra high | Evidence-driven causal tracing with competing hypotheses (read-only) | oh-my-claudecode |
-| Librarian | gpt-6.1-sol medium | Open-source documentation search via MCP | oh-my-openagent |
-| Multimodal-Looker | gpt-6.1-sol medium | Image/screenshot/diagram analysis | oh-my-openagent |
+| Sisyphus | gpt-6.3-astra high | Intent classification → specialist delegation → verification | oh-my-openagent |
+| Hephaestus | gpt-6.3-astra high | Autonomous explore → plan → execute → verify | oh-my-openagent |
+| Atlas | gpt-6.3-astra high | Task decomposition + 4-stage QA verification | oh-my-openagent |
+| Oracle | gpt-6.3-astra xhigh | Strategic technical consulting (read-only) | oh-my-openagent |
+| Metis | gpt-6.3-astra high | Intent analysis, ambiguity detection | oh-my-openagent |
+| Momus | gpt-6.3-astra high | Plan feasibility review | oh-my-openagent |
+| Prometheus | gpt-6.3-astra xhigh | Interview-based detailed planning | oh-my-openagent |
+| Tracer | gpt-6.3-astra high | Evidence-driven causal tracing with competing hypotheses (read-only) | oh-my-claudecode |
+| Librarian | gpt-6.2-sol medium | Open-source documentation search via MCP | oh-my-openagent |
+| Multimodal-Looker | gpt-6.2-sol medium | Image/screenshot/diagram analysis | oh-my-openagent |
 
 </details>
 
@@ -583,7 +583,7 @@ Every agent is a native TOML file in `~/.codex/agents/`:
 ```toml
 name = "debugger"
 description = "Focused debugging specialist — traces failures to root cause"
-model = "gpt-6.1-sol"
+model = "gpt-6.2-sol"
 model_reasoning_effort = "medium"
 
 [developer_instructions]

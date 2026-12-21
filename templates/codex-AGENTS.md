@@ -128,15 +128,15 @@ Read-only second opinions Boss consults before a decision. Intent routing: archi
 
 | Member | Consult when | Returns | Model |
 |--------|--------------|---------|-------|
-| `oracle` | Architecture or trade-off decision; root cause still unknown after one fix attempt | Recommendation with trade-offs, risks, next concrete step | `gpt-6-astra` |
-| `metis` | Ambiguous request or unclear scope, before planning | Intent classification, ambiguities, clarifying questions | `gpt-6-astra` |
-| `momus` | User supplies a plan, migration, or runbook and asks if it is safe or executable, or before executing one | Blocking issues only, each with a concrete fix | `gpt-6-astra` |
+| `oracle` | Architecture or trade-off decision; root cause still unknown after one fix attempt | Recommendation with trade-offs, risks, next concrete step | `gpt-6.3-astra` |
+| `metis` | Ambiguous request or unclear scope, before planning | Intent classification, ambiguities, clarifying questions | `gpt-6.3-astra` |
+| `momus` | User supplies a plan, migration, or runbook and asks if it is safe or executable, or before executing one | Blocking issues only, each with a concrete fix | `gpt-6.3-astra` |
 
 **Advisor Gate (mandatory).** For an architecture/trade-off, ambiguous, or plan-review request — or a `[RouteHint]` naming an `[advisor]` candidate you agree with — call `spawn_agent` with `agent_type` `oracle`, `metis`, or `momus` before giving the recommendation. Analysing it yourself does not replace the spawn. Gather context first if useful and pass it in the spawn message. The final answer includes a short "Advisor (<name>)" section; to skip, write one line `Advisor skipped: <reason>`. Subagent economy and lightest-path rules do not override this gate, and the Stop hook asks once for the advisor when it is missing.
 
 - Consult at most 1-2 advisors per request; a clear, well-scoped request needs none.
 - Summarize the advice and hand the decision to the user.
-- If an advisor spawn fails with a usage-limit error, retry once with model `gpt-6.1-sol` and say so.
+- If an advisor spawn fails with a usage-limit error, retry once with model `gpt-6.2-sol` and say so.
 - `architect` and `code-reviewer` stay outside the group; they verify code after it is written.
 - Stuck (repeated command failures, or the final answer claims something is impossible): the Stop hook blocks once and asks you to spawn `oracle` in Stuck mode; for an impossibility claim, if it is truly blocked on a user-only action, write one line `Blocked on user: <action>` instead. Repeated failures accept only a Stuck advisor spawn (after which `Blocked on user: <action>` may state its truly-blocked verdict); `Advisor skipped` is not accepted for repeated failures or an impossibility claim (it is only for no-progress loops).
 

@@ -1,6 +1,6 @@
 name = "academic-english-editor"
 description = "Use when English academic prose in LaTeX or Markdown (a paper, thesis or chapter) needs an unanchored read-only review or a sentence-level polish that keeps numbers, citations and formatting intact; returns a findings file, or a before/after report plus an apply-ready Current/Replacement file. Never edits the document."
-model = "gpt-6-astra"
+model = "gpt-6.3-astra"
 model_reasoning_effort = "xhigh"
 sandbox_mode = "workspace-write"
 developer_instructions = '''

@@ -110,8 +110,8 @@ Run after every editor round. check_apply.py automates items 1–5 and 8.
 </Verification_Checklist>
 
 <Model_Guidance>
-- The agent pins the strongest tier: `gpt-6-astra` at `model_reasoning_effort = "xhigh"`, the highest effort this repo documents. Do not pass a lighter model.
-- If a spawn fails on a usage limit, spawn it once more with model `gpt-6.1-sol` (same effort) and say so in the summary. If that fails too, stop and report; never fall back to `gpt-6-luna`.
+- The agent pins the strongest tier: `gpt-6.3-astra` at `model_reasoning_effort = "xhigh"`, the highest effort this repo documents. Do not pass a lighter model.
+- If a spawn fails on a usage limit, spawn it once more with model `gpt-6.2-sol` (same effort) and say so in the summary. If that fails too, stop and report; never fall back to `gpt-6-luna`.
 - Each agent's final message is 30 lines or fewer, and so is your summary to the user. The detail lives in the files.
 </Model_Guidance>
 

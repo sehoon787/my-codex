@@ -25,7 +25,8 @@
 #   - scripts/model-tiers.sh       : single source of truth for model tiers; holds
 #                                    the legacy-model normalization mapping (old IDs
 #                                    gpt-5.4, gpt-5.3-codex-spark, gpt-5.6-luna,
-#                                    gpt-5.6-sol, gpt-5.6-terra, gpt-6-sol ->
+#                                    gpt-5.6-sol, gpt-5.6-terra, gpt-6-sol,
+#                                    gpt-6-astra, gpt-6.1-sol, gpt-6.2-astra ->
 #                                    current tier) that install.sh and
 #                                    md-to-toml.sh source.
 #   - scripts/check-model-drift.sh : this file. Its own OLD_MODEL_PATTERN default
@@ -38,7 +39,7 @@ set -uo pipefail
 # Previous-generation model IDs. Overridable via env for local testing; CI
 # (smoke.yml) calls this script with no override, so this default is the
 # single source of truth — do not duplicate it elsewhere.
-OLD_MODEL_PATTERN="${OLD_MODEL_PATTERN:-gpt-5\.[0-5]([.-]|$| )|gpt-5\.6-luna|gpt-5\.6-sol|gpt-5\.6-terra|gpt-6-sol|gpt-4|gpt-3|\bo1\b|\bo3\b|\bo4-mini\b|codex-spark}"
+OLD_MODEL_PATTERN="${OLD_MODEL_PATTERN:-gpt-5\.[0-5]([.-]|$| )|gpt-5\.6-luna|gpt-5\.6-sol|gpt-5\.6-terra|gpt-6-sol|gpt-6-astra|gpt-6\.1-sol|gpt-6\.2-astra|gpt-4|gpt-3|\bo1\b|\bo3\b|\bo4-mini\b|codex-spark}"
 
 # Path fragments to exclude from the scan (grep -E, matched against file path).
 EXCLUDE_PATHS="${EXCLUDE_PATHS:-(^|/)upstream/|(^|/)\.git/|(^|/)scripts/model-tiers\.sh$|(^|/)scripts/check-model-drift\.sh$}"

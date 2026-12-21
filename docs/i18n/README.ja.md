@@ -128,12 +128,12 @@ Boss は最適なマッチが見つかるまで、すべてのリクエストを
 
 | 複雑度 | モデル | 対象 |
 |-----------|-------|----------|
-| 最上位のオーケストレーション | `gpt-6.1-sol` (xhigh) | Boss、およびデフォルトのメインセッション |
-| 深い分析、アーキテクチャ、レビュー | `gpt-6-astra` | Oracle、Prometheus、Sisyphus、Hephaestus、Atlas、Metis、Momus、Tracer、academic-english-editor、architect、planner、code-reviewer、security-reviewer |
-| 標準的な実装 | `gpt-6.1-sol` | Librarian、Multimodal-Looker、executor、test-engineer、debugger、およびパックエージェント 17 体のうち 15 体 |
+| 最上位のオーケストレーション | `gpt-6.2-sol` (xhigh) | Boss、およびデフォルトのメインセッション |
+| 深い分析、アーキテクチャ、レビュー | `gpt-6.3-astra` | Oracle、Prometheus、Sisyphus、Hephaestus、Atlas、Metis、Momus、Tracer、academic-english-editor、architect、planner、code-reviewer、security-reviewer |
+| 標準的な実装 | `gpt-6.2-sol` | Librarian、Multimodal-Looker、executor、test-engineer、debugger、およびパックエージェント 17 体のうち 15 体 |
 | 簡単な検索、軽い分析 | `gpt-6-luna` | data-analyst、prompt-regression-tester |
 
-メインセッションのデフォルトは、`~/.codex/config.toml` にトップレベルの `model` が未設定の場合にのみ書き込まれ、既存の値は保持されます。Oracle、Metis、Momus は `gpt-6-astra` で動作する Boss の読み取り専用 **Advisor Group** です。Oracle はアーキテクチャのトレードオフと未解決の根本原因、Metis は曖昧な依頼、Momus は計画の実行前レビューを担当します。アドバイザーが使用量上限に達した場合、Boss は `gpt-6.1-sol` で一度だけ再試行し、その旨を伝えます。
+メインセッションのデフォルトは、`~/.codex/config.toml` にトップレベルの `model` が未設定の場合にのみ書き込まれ、既存の値は保持されます。Oracle、Metis、Momus は `gpt-6.3-astra` で動作する Boss の読み取り専用 **Advisor Group** です。Oracle はアーキテクチャのトレードオフと未解決の根本原因、Metis は曖昧な依頼、Momus は計画の実行前レビューを担当します。アドバイザーが使用量上限に達した場合、Boss は `gpt-6.2-sol` で一度だけ再試行し、その旨を伝えます。
 
 3 つのティア ID は単一ファイル `scripts/model-tiers.sh` にあります。`scripts/md-to-toml.sh` と `install.sh` の両方がこれを読み込み、スクリプトの他の場所にモデル ID がハードコードされると `scripts/check-model-drift.sh` がビルドを失敗させます。
 
@@ -192,8 +192,8 @@ Boss は作業のあったすべてのターン — ファイル編集、コミ�
 
 | エージェント | モデル | 役割 | 出典 |
 |-------|-------|------|--------|
-| Boss | gpt-6.1-sol xhigh | 動的なランタイム検出 → 能力マッチング → 最適ルーティング。コードは書きません。 | my-codex |
-| academic-english-editor | gpt-6-astra xhigh | 英語学術文章の二段階レビューと推敲。適用可能な修正案を出し、編集はしません | my-codex |
+| Boss | gpt-6.2-sol xhigh | 動的なランタイム検出 → 能力マッチング → 最適ルーティング。コードは書きません。 | my-codex |
+| academic-english-editor | gpt-6.3-astra xhigh | 英語学術文章の二段階レビューと推敲。適用可能な修正案を出し、編集はしません | my-codex |
 
 </details>
 
@@ -202,16 +202,16 @@ Boss は作業のあったすべてのターン — ファイル編集、コミ�
 
 | エージェント | モデル | 役割 | 出典 |
 |-------|-------|------|--------|
-| Sisyphus | gpt-6-astra high | 意図分類 → スペシャリスト委任 → 検証 | oh-my-openagent |
-| Hephaestus | gpt-6-astra high | 自律的な探索 → 計画 → 実行 → 検証 | oh-my-openagent |
-| Atlas | gpt-6-astra high | タスク分解 + 4 段階 QA 検証 | oh-my-openagent |
-| Oracle | gpt-6-astra xhigh | 戦略的な技術コンサルティング（読み取り専用） | oh-my-openagent |
-| Metis | gpt-6-astra high | 意図分析、曖昧性の検出 | oh-my-openagent |
-| Momus | gpt-6-astra high | 計画の実現可能性レビュー | oh-my-openagent |
-| Prometheus | gpt-6-astra xhigh | インタビュー形式の詳細計画 | oh-my-openagent |
-| Tracer | gpt-6-astra high | 競合する仮説を比較する、証拠に基づく因果追跡（読み取り専用） | oh-my-claudecode |
-| Librarian | gpt-6.1-sol medium | MCP 経由のオープンソース文書検索 | oh-my-openagent |
-| Multimodal-Looker | gpt-6.1-sol medium | 画像/スクリーンショット/図の分析 | oh-my-openagent |
+| Sisyphus | gpt-6.3-astra high | 意図分類 → スペシャリスト委任 → 検証 | oh-my-openagent |
+| Hephaestus | gpt-6.3-astra high | 自律的な探索 → 計画 → 実行 → 検証 | oh-my-openagent |
+| Atlas | gpt-6.3-astra high | タスク分解 + 4 段階 QA 検証 | oh-my-openagent |
+| Oracle | gpt-6.3-astra xhigh | 戦略的な技術コンサルティング（読み取り専用） | oh-my-openagent |
+| Metis | gpt-6.3-astra high | 意図分析、曖昧性の検出 | oh-my-openagent |
+| Momus | gpt-6.3-astra high | 計画の実現可能性レビュー | oh-my-openagent |
+| Prometheus | gpt-6.3-astra xhigh | インタビュー形式の詳細計画 | oh-my-openagent |
+| Tracer | gpt-6.3-astra high | 競合する仮説を比較する、証拠に基づく因果追跡（読み取り専用） | oh-my-claudecode |
+| Librarian | gpt-6.2-sol medium | MCP 経由のオープンソース文書検索 | oh-my-openagent |
+| Multimodal-Looker | gpt-6.2-sol medium | 画像/スクリーンショット/図の分析 | oh-my-openagent |
 
 </details>
 
@@ -525,7 +525,7 @@ bash /tmp/my-codex/install.sh --profile full
 ```toml
 name = "debugger"
 description = "Focused debugging specialist — traces failures to root cause"
-model = "gpt-6.1-sol"
+model = "gpt-6.2-sol"
 model_reasoning_effort = "medium"
 
 [developer_instructions]

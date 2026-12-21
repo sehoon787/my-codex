@@ -73,7 +73,7 @@ check "2. re-run is a byte-for-byte no-op" "$(od -c "$CONFIG_FILE")" "$BEFORE"
 
 # 3. Present with any value (including one off the tiers, odd spacing, and a
 #    trailing comment) -> unchanged byte for byte, kept value reported.
-for value in '"gpt-6-astra"' '"my-custom-model"   # pinned' ; do
+for value in '"gpt-6.3-astra"' '"my-custom-model"   # pinned' ; do
   CONFIG_FILE="$TMP_ROOT/present.toml"
   printf '# user config\n  model=%s\nmodel_reasoning_effort = "high"\n\n[features]\nhooks = true\n' "$value" > "$CONFIG_FILE"
   BEFORE="$(od -c "$CONFIG_FILE")"
@@ -110,29 +110,29 @@ TOML
   check "3.5c. re-run after rewrite is a no-op" "$(od -c "$CONFIG_FILE")" "$BEFORE"
 done
 
-# 3.55. Explicit migrations to gpt-6.1-sol, and gpt-6-astra (HIGH) is kept.
-check "3.55a. MODEL_MAIN is gpt-6.1-sol" "$MODEL_MAIN" "gpt-6.1-sol"
-check "3.55a2. gpt-6 and gpt-5.6 sol are both previous defaults" "${#PREVIOUS_MAIN_MODELS[@]}" "2"
+# 3.55. Explicit migrations to gpt-6.2-sol, and gpt-6.3-astra (HIGH) is kept.
+check "3.55a. MODEL_MAIN is gpt-6.2-sol" "$MODEL_MAIN" "gpt-6.2-sol"
+check "3.55a2. gpt-6.1, gpt-6 and gpt-5.6 sol are all previous defaults" "${#PREVIOUS_MAIN_MODELS[@]}" "3"
 for from in "${PREVIOUS_MAIN_MODELS[@]}"; do
   CONFIG_FILE="$TMP_ROOT/migrate.toml"
   printf 'model = "%s"\n[features]\nhooks = true\n' "$from" > "$CONFIG_FILE"
   ensure_main_model >/dev/null
-  check "3.55b. $from migrates to gpt-6.1-sol" "$(head -1 "$CONFIG_FILE")" 'model = "gpt-6.1-sol"'
+  check "3.55b. $from migrates to gpt-6.2-sol" "$(head -1 "$CONFIG_FILE")" 'model = "gpt-6.2-sol"'
 done
 CONFIG_FILE="$TMP_ROOT/astra.toml"
-printf 'model = "gpt-6-astra"\n[features]\nhooks = true\n' > "$CONFIG_FILE"
+printf 'model = "gpt-6.3-astra"\n[features]\nhooks = true\n' > "$CONFIG_FILE"
 BEFORE="$(od -c "$CONFIG_FILE")"
 ensure_main_model >/dev/null
-check "3.55c. gpt-6-astra is kept" "$(od -c "$CONFIG_FILE")" "$BEFORE"
+check "3.55c. gpt-6.3-astra is kept" "$(od -c "$CONFIG_FILE")" "$BEFORE"
 CONFIG_FILE="$TMP_ROOT/absent2.toml"
 printf '[features]\nhooks = true\n' > "$CONFIG_FILE"
 ensure_main_model >/dev/null
-check "3.55d. absent model gets gpt-6.1-sol inserted" "$(head -1 "$CONFIG_FILE")" 'model = "gpt-6.1-sol"'
+check "3.55d. absent model gets gpt-6.2-sol inserted" "$(head -1 "$CONFIG_FILE")" 'model = "gpt-6.2-sol"'
 
 # 3.7. version_ge() gates the codex CLI warning against MIN_CODEX_CLI_VERSION.
 eval "$(sed -n '/^version_ge() {/,/^}/p' "$INSTALL_SH")"
-check "3.7a. MIN_CODEX_CLI_VERSION is 0.159.1" "${MIN_CODEX_CLI_VERSION:-}" "0.159.1"
-for case_ in "0.158.0:warn" "0.159.1:ok" "0.160.0:ok" "1.0.0:ok" "0.159.0:warn" "0.9.9:warn"; do
+check "3.7a. MIN_CODEX_CLI_VERSION is 0.174.0" "${MIN_CODEX_CLI_VERSION:-}" "0.174.0"
+for case_ in "0.173.0:warn" "0.174.0:ok" "0.175.0:ok" "1.0.0:ok" "0.159.1:warn" "0.9.9:warn"; do
   ver="${case_%%:*}"; want="${case_##*:}"
   if version_ge "$ver" "$MIN_CODEX_CLI_VERSION"; then got=ok; else got=warn; fi
   check "3.7b. codex $ver -> $want" "$got" "$want"

@@ -271,7 +271,7 @@ check('38b. spawning tracer satisfies the gate', !stuckStop({
 {
   const tomlPath = path.join(HOOKS, '..', 'codex-agents', 'omo', 'tracer.toml');
   const toml = fs.readFileSync(tomlPath, 'utf8');
-  check('38c. tracer.toml exists with model gpt-6-astra', /^model = "gpt-6-astra"$/m.test(toml));
+  check('38c. tracer.toml exists with model gpt-6.3-astra', /^model = "gpt-6.3-astra"$/m.test(toml));
 }
 
 // -------------------------------------------------- Stuck: no-progress loop

@@ -9,7 +9,7 @@
     "path": "upstream/ecc",
     "method": "submodule",
     "note": "ECC skills + rules",
-    "pinned_sha": "2cf567c031dc11b42375b90924b6bbeed6bed43e",
+    "pinned_sha": "40de59afeb0e345d880c9847ee7e4abaf77a918e",
     "pinned_date": "2026-12-22",
     "license": "MIT"
   },
@@ -23,7 +23,7 @@
     "path": "upstream/omx",
     "method": "submodule + npm-cli",
     "package": "oh-my-codex-sisyphus",
-    "pinned_sha": "ab87da6adb1635561dc30ab56dc4d3023b22e1b9",
+    "pinned_sha": "7715a53f844a8dd2fe3f9b777540cd89cfe7cc76",
     "pinned_date": "2026-12-22",
     "license": "MIT",
     "license_source": "package.json (no LICENSE file at repo root)"
@@ -41,7 +41,7 @@
       "security-review",
       "design-system"
     ],
-    "pinned_sha": "5f8995cc2232539f9e991e1f7c05064f63d2663a",
+    "pinned_sha": "7a96b7f1c4ceb4474318f07cd7f5f41dbb9e4f33",
     "pinned_date": "2026-12-22",
     "license": "MIT"
   },

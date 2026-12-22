@@ -440,9 +440,9 @@ git サブモジュールでリンクしています。固定コミットは `.g
 
 | 出典 | SHA | 日付 | 差分 |
 |--------|-----|------|------|
-| [everything-claude-code](https://github.com/affaan-m/everything-claude-code) | `2cf567c` | 2026-12-22 | [compare](https://github.com/affaan-m/everything-claude-code/compare/2cf567c...HEAD) |
-| [gstack](https://github.com/garrytan/gstack) | `5f8995c` | 2026-12-22 | [compare](https://github.com/garrytan/gstack/compare/5f8995c...HEAD) |
-| [oh-my-codex](https://github.com/Yeachan-Heo/oh-my-codex) | `ab87da6` | 2026-12-22 | [compare](https://github.com/Yeachan-Heo/oh-my-codex/compare/ab87da6...HEAD) |
+| [everything-claude-code](https://github.com/affaan-m/everything-claude-code) | `40de59a` | 2026-12-22 | [compare](https://github.com/affaan-m/everything-claude-code/compare/40de59a...HEAD) |
+| [gstack](https://github.com/garrytan/gstack) | `7a96b7f` | 2026-12-22 | [compare](https://github.com/garrytan/gstack/compare/7a96b7f...HEAD) |
+| [oh-my-codex](https://github.com/Yeachan-Heo/oh-my-codex) | `7715a53` | 2026-12-22 | [compare](https://github.com/Yeachan-Heo/oh-my-codex/compare/7715a53...HEAD) |
 | [superpowers](https://github.com/obra/superpowers) | `522986d` | 2026-12-22 | [compare](https://github.com/obra/superpowers/compare/522986d...HEAD) |
 | [archify](https://github.com/tt-a1i/archify) | `50e924b` (`v3.4.0`) | 2026-12-22 | [compare](https://github.com/tt-a1i/archify/compare/50e924b...HEAD) |
 

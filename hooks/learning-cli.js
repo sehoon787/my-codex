@@ -1,23 +1,31 @@
 // Learning loop CLI (Codex port of my-claude's hooks/learning-cli.js),
 // reached through ~/.codex/bin/my-codex-learn:
 //
-//   learn list                      pending suggestions + learned items
+//   learn list                      pending suggestions + learned items (shared ones too)
 //   learn show <id|slug>            one suggestion or item in full
 //   learn approve <id> [--as "<imperative English>"]
 //                                   write the rule/skill (user-owned layer only)
 //   learn dismiss <id>              never suggest this key again
 //   learn pin <slug> / unpin <slug> exempt an item from the curator
-//   learn curate [--dry-run]        active -> stale (30 d unused) -> archived (90 d)
+//   learn curate [--dry-run]        skills: active -> stale (30 d unused) -> archived (90 d);
+//                                   rules never age and a stale rule goes back to active
+//   learn sync                      mirror shared rules approved by my-claude
 //   learn rollback <audit-id>       undo one mutation from learning-audit.jsonl
 //   learn session-start             (SessionStart) weekly silent curate + <= 2 [Learn] lines
 //   learn sync-agents               re-render the learned section of ~/.codex/AGENTS.md
 //
 // Nothing reaches ~/.codex/learned-rules, the learned section of
-// ~/.codex/AGENTS.md, or ~/.codex/skills except through `approve`. Nothing is
-// deleted: curate and rollback move files into
+// ~/.codex/AGENTS.md, or ~/.codex/skills except through `approve` and `sync`.
+// Nothing is deleted: curate, sync and rollback move files into
 // ~/.config/agent-harness/learned-archive/. Every mutation is audited, and
 // every command leaves the AGENTS.md section matching the live rule files.
+//
+// A newly approved rule carries `targets: ["claude","codex"]`, `text` (the
+// final rule sentence) and `source_text` (the original sentence) in
+// learning-items.json; my-claude mirrors it from those fields, and this
+// harness mirrors the rules my-claude approved the same way.
 'use strict';
+const fs = require('fs');
 const path = require('path');
 const store = require('./learning-store.js');
 const adoption = require('./adoption-store.js');
@@ -29,7 +37,7 @@ const SURFACE_MAX = 2;
 const SHORT_TEXT_MAX = 80;
 const SKILL_DESC_MAX = 200;
 const CMD = '~/.codex/bin/my-codex-learn';
-const USAGE = `Usage: my-codex-learn <list | show <id> | approve <id> [--as "<rule in English>"] | dismiss <id> | pin <slug> | unpin <slug> | curate [--dry-run] | rollback <audit-id>>\n`;
+const USAGE = `Usage: my-codex-learn <list | show <id> | approve <id> [--as "<rule in English>"] | dismiss <id> | pin <slug> | unpin <slug> | curate [--dry-run] | sync | rollback <audit-id>>\n`;
 
 function day(now) {
   return store.iso(now).slice(0, 10);
@@ -64,29 +72,37 @@ function uniqueTarget(dir, base, suffix, items) {
   return name;
 }
 
-function renderRule(s, slug, asText, now) {
-  const imperative = asText
-    ? `- ${asText.trim()}`
+// r: {suggestion, text (final rule), sourceText, evidence, context, date}
+// Every rule lists `targets` in its frontmatter; that line and the
+// `source: learning-loop` + heading lines are the provenance sync checks.
+function renderRule(r, slug) {
+  const imperative = r.text && r.text !== r.sourceText
+    ? `- ${r.text.trim()}`
     : 'Follow the user\'s standing instruction quoted below, as written, in every session.';
-  const context = s.context ? `\nStated right after the \`${s.context.id}\` ${s.context.kind} returned a result.` : '';
+  const context = r.context ? `\nStated right after the \`${r.context.id}\` ${r.context.kind} returned a result.` : '';
   return [
     '---',
-    `date: ${day(now)}`,
+    `date: ${r.date}`,
     'source: learning-loop',
-    `suggestion: ${s.id}`,
-    `evidence: ${JSON.stringify(s.evidence || [])}`,
+    `suggestion: ${r.suggestion}`,
+    `evidence: ${JSON.stringify(r.evidence || [])}`,
+    `targets: ${JSON.stringify(store.SHARED_TARGETS)}`,
     '---',
     '',
     `# Learned rule: ${slug}`,
     '',
     imperative,
     '',
-    `> ${s.text}`,
+    `> ${String(r.sourceText).replace(/\s+/g, ' ')}`,
     context,
     '',
-    `Approved by the user on ${day(now)} through the learning loop. Review or roll back: \`${CMD} list\`.`,
+    `Approved by the user on ${r.date} through the learning loop. Review or roll back: \`${CMD} list\`.`,
     '',
   ].join('\n');
+}
+
+function sharedRule(item) {
+  return { suggestion: item.suggestion || '', text: item.text, sourceText: item.source_text || item.text, evidence: [], context: null, date: String(item.approved_at).slice(0, 10) };
 }
 
 function intentKeywords(intents) {
@@ -140,15 +156,16 @@ function list(args, ctx) {
   const rows = store.readSuggestions(ctx.home).filter(store.isOurs);
   const pending = rows.filter((s) => s.status === 'pending');
   const state = store.readState(ctx.home);
-  const items = Object.values(state.items).filter(store.isOurs);
+  const items = Object.values(state.items).filter(store.isVisible);
   ctx.out(pending.length ? `Pending suggestions (${pending.length}/${store.MAX_PENDING}):\n` : 'No pending suggestions.\n');
   for (const s of pending) ctx.out(`  ${s.id}  ${s.kind.padEnd(5)}  ${day(Date.parse(s.created_at))}  ${shortText(s)}\n`);
-  const live = store.liveItems(state).length;
+  const live = store.liveItems(state, ctx.home).length;
   ctx.out(items.length ? `Learned items (${live}/${store.MAX_ACTIVE_ITEMS} live):\n` : 'No learned items yet.\n');
   const ledger = adoption.readLedger(ctx.home);
   for (const it of items) {
     const last = day(store.lastUseMs(it, ledger) || Date.parse(it.approved_at));
-    ctx.out(`  ${it.slug}  ${it.kind.padEnd(5)}  ${it.status.padEnd(8)}  last use ${last}${it.pinned ? '  pinned' : ''}  ${it.status === 'archived' ? it.archived_path : it.path}\n`);
+    const shared = store.sharesWith(it) ? `  shared (${it.harness || store.HARNESS})` : '';
+    ctx.out(`  ${it.slug}  ${it.kind.padEnd(5)}  ${it.status.padEnd(8)}  last use ${last}${it.pinned ? '  pinned' : ''}${shared}  ${it.status === 'archived' ? it.archived_path : store.itemFile(ctx.home, it)}\n`);
   }
   return 0;
 }
@@ -169,28 +186,31 @@ function approve(args, ctx) {
   if (!s) { ctx.out(`No suggestion ${args[0] || '(none)'}. See: ${CMD} list\n`); return 1; }
   if (s.status !== 'pending') { ctx.out(`${s.id} is ${s.status}, not pending.\n`); return 1; }
   const state = store.readState(ctx.home);
-  if (store.liveItems(state).length >= store.MAX_ACTIVE_ITEMS) {
+  if (store.liveItems(state, ctx.home).length >= store.MAX_ACTIVE_ITEMS) {
     store.audit(ctx.home, ctx.now, 'cap_refused', { suggestion: s.id, key: s.key, reason: `${store.MAX_ACTIVE_ITEMS} learned items already live` });
     ctx.out(`Refused: ${store.MAX_ACTIVE_ITEMS} learned items are already live. Run \`${CMD} curate\` or roll back an approval first, then approve again.\n`);
     return 1;
   }
   const p = store.learningPaths(ctx.home);
+  const approvedAt = store.iso(ctx.now);
   let slug;
   let target;
+  let shared = {};
   if (s.kind === 'rule') {
+    const finalText = asText ? asText.trim() : s.text;
     const words = store.slugify(asText || s.text, 40);
     slug = uniqueTarget(p.rulesDir, `${store.LEARNED_PREFIX}${words || `rule-${s.id.toLowerCase()}`}`, '.md', state.items);
     target = path.join(p.rulesDir, `${slug}.md`);
-    store.writeAtomic(target, renderRule(s, slug, asText, ctx.now));
+    store.writeAtomic(target, renderRule({ suggestion: s.id, text: asText, sourceText: s.text, evidence: s.evidence, context: s.context, date: day(ctx.now) }, slug));
+    shared = { targets: store.SHARED_TARGETS.slice(), text: finalText, source_text: s.text };
   } else {
     slug = uniqueTarget(p.skillsDir, s.name, '', state.items);
     target = path.join(p.skillsDir, slug);
     store.writeAtomic(path.join(target, 'SKILL.md'), renderSkill(s, slug, ctx.now));
   }
-  const approvedAt = store.iso(ctx.now);
   store.writeState(ctx.home, Object.assign({}, state, {
     items: Object.assign({}, state.items, {
-      [slug]: { slug, kind: s.kind, status: 'active', pinned: false, path: target, suggestion: s.id, approved_at: approvedAt, last_used_at: null, harness: store.HARNESS },
+      [slug]: Object.assign({ slug, kind: s.kind, status: 'active', pinned: false, path: target, suggestion: s.id, approved_at: approvedAt, last_used_at: null, harness: store.HARNESS }, shared),
     }),
   }));
   store.writeSuggestions(ctx.home, replaceRow(rows, Object.assign({}, s, { status: 'approved', approved_at: approvedAt, slug })));
@@ -213,7 +233,7 @@ function dismiss(args, ctx) {
 function setPinned(args, ctx, pinned) {
   const state = store.readState(ctx.home);
   const item = state.items[args[0]];
-  if (!item || !store.isOurs(item) || item.status === 'archived') { ctx.out(`No live learned item: ${args[0] || '(none)'}\n`); return 1; }
+  if (!item || !store.isVisible(item) || item.status === 'archived') { ctx.out(`No live learned item: ${args[0] || '(none)'}\n`); return 1; }
   if (!!item.pinned === pinned) { ctx.out(`${item.slug} is already ${pinned ? 'pinned' : 'unpinned'}.\n`); return 0; }
   store.writeState(ctx.home, Object.assign({}, state, { items: Object.assign({}, state.items, { [item.slug]: Object.assign({}, item, { pinned }) }) }));
   const auditId = store.audit(ctx.home, ctx.now, pinned ? 'pin' : 'unpin', { slug: item.slug, before: { pinned: !pinned }, after: { pinned } });
@@ -221,7 +241,16 @@ function setPinned(args, ctx, pinned) {
   return 0;
 }
 
-// Ages items by last use only; use counts never keep or remove anything.
+// Skills age by last use only (use counts never keep or remove anything).
+// Rules never age: a stale rule goes back to active.
+function nextStatus(item, idleDays) {
+  if (item.kind === 'rule') return item.status === 'stale' ? 'active' : null;
+  if (idleDays >= ARCHIVE_DAYS) return 'archived';
+  if (idleDays >= STALE_DAYS && item.status === 'active') return 'stale';
+  if (idleDays < STALE_DAYS && item.status === 'stale') return 'active';
+  return null;
+}
+
 function curate(args, ctx, quiet) {
   const dryRun = args.includes('--dry-run');
   const state = store.readState(ctx.home);
@@ -229,14 +258,12 @@ function curate(args, ctx, quiet) {
   const items = Object.assign({}, state.items);
   const lines = [];
   for (const item of Object.values(state.items)) {
-    if (!store.isOurs(item) || item.status === 'archived' || item.pinned || !store.exists(item.path)) continue;
+    if (!store.isVisible(item) || item.status === 'archived') continue;
+    if (item.kind !== 'rule' && (item.pinned || !store.exists(item.path))) continue;
     const idleDays = (ctx.now - store.lastUseMs(item, ledger)) / store.DAY_MS;
-    let next = null;
-    if (idleDays >= ARCHIVE_DAYS) next = 'archived';
-    else if (idleDays >= STALE_DAYS && item.status === 'active') next = 'stale';
-    else if (idleDays < STALE_DAYS && item.status === 'stale') next = 'active';
+    const next = nextStatus(item, idleDays);
     if (!next) continue;
-    lines.push(`${item.slug}: ${item.status} -> ${next} (unused ${Math.floor(idleDays)} days)`);
+    lines.push(`${item.slug}: ${item.status} -> ${next}${item.kind === 'rule' ? ' (rules never age)' : ` (unused ${Math.floor(idleDays)} days)`}`);
     if (dryRun) continue;
     if (next === 'archived') {
       const dest = store.moveToArchive(ctx.home, item.path, ctx.now);
@@ -254,24 +281,78 @@ function curate(args, ctx, quiet) {
   return 0;
 }
 
+// ---------------------------------------------------------------- sync
+
+// Mirrors shared rules (targets lists this harness) into ~/.codex/learned-rules:
+// creates a missing copy, repairs a mirrored copy that drifted, and archives
+// our copy once the item is archived or gone. A file without our provenance
+// marker for that slug is the user's own and is never touched; a rule this
+// harness approved itself is never repaired, so a hand edit survives.
+// The AGENTS.md section is re-rendered by the caller.
+function sync(args, ctx, quiet) {
+  const p = store.learningPaths(ctx.home);
+  const state = store.readState(ctx.home);
+  const lines = [];
+  const note = (slug, change, before, after) => {
+    lines.push(`${slug}: ${change}`);
+    store.audit(ctx.home, ctx.now, 'sync', { slug, change, before, after });
+  };
+  for (const item of Object.values(state.items)) {
+    if (!store.sharesWith(item)) continue;
+    const file = path.join(p.rulesDir, `${item.slug}.md`);
+    const current = store.ownedRule(file, item.slug);
+    if (item.status === 'archived') {
+      if (current && !store.isOurs(item)) note(item.slug, 'archived', { path: file }, { path: store.moveToArchive(ctx.home, file, ctx.now) });
+      continue;
+    }
+    if (!item.text) continue;
+    const want = renderRule(sharedRule(item), item.slug);
+    if (!store.exists(file)) {
+      store.writeAtomic(file, want);
+      note(item.slug, 'created', { path: null }, { path: file });
+    } else if (current && current !== want && !store.isOurs(item)) {
+      store.writeAtomic(file, want);
+      note(item.slug, 'repaired', { path: file }, { path: file });
+    }
+  }
+  // Items rolled back elsewhere are gone from the state; their mirror carries
+  // `targets`. Skipped when the state file itself is unreadable.
+  if (store.stateReadable(ctx.home)) {
+    let names = [];
+    try { names = fs.readdirSync(p.rulesDir); } catch { /* no rules dir yet */ }
+    for (const name of names) {
+      const slug = name.endsWith('.md') ? name.slice(0, -3) : '';
+      const file = path.join(p.rulesDir, name);
+      const text = slug && !state.items[slug] ? store.ownedRule(file, slug) : null;
+      if (text && /\ntargets: /.test(text)) note(slug, 'archived', { path: file }, { path: store.moveToArchive(ctx.home, file, ctx.now) });
+    }
+  }
+  if (!quiet) ctx.out(lines.length ? lines.map((l) => `  ${l}\n`).join('') : 'Shared rules are in sync.\n');
+  return 0;
+}
+
 // ---------------------------------------------------------------- rollback
 
-const NOT_ROLLBACKABLE = { cap_refused: 'a refusal changed nothing', rollback: 'roll back the original mutation\'s effect by hand', suggest: `use \`${CMD} dismiss\`` };
+const NOT_ROLLBACKABLE = { cap_refused: 'a refusal changed nothing', sync: 'it only mirrors the other harness; roll back the original approval', rollback: 'roll back the original mutation\'s effect by hand', suggest: `use \`${CMD} dismiss\`` };
 
 function rollbackApprove(row, ctx, state) {
   const item = state.items[row.slug];
-  if (!item || item.suggestion !== row.suggestion || item.path !== row.after.path || item.status === 'archived' || !store.exists(row.after.path)) throw new Error(`${row.slug} is no longer in place; roll back the later mutation first`);
-  const dest = store.moveToArchive(ctx.home, row.after.path, ctx.now);
+  if (!item || item.suggestion !== row.suggestion || item.path !== row.after.path || item.status === 'archived') throw new Error(`${row.slug} is no longer in place; roll back the later mutation first`);
+  const mine = store.isOurs(item);
+  const file = store.itemFile(ctx.home, item);
+  if (mine && !store.exists(file)) throw new Error(`${row.slug} is no longer in place; roll back the later mutation first`);
+  // The other harness moves its own copy; ours is only touched when it is ours.
+  const dest = store.exists(file) && (mine || store.ownedRule(file, row.slug)) ? store.moveToArchive(ctx.home, file, ctx.now) : null;
   const items = Object.assign({}, state.items);
   delete items[row.slug];
   store.writeState(ctx.home, Object.assign({}, state, { items }));
   const rows = store.readSuggestions(ctx.home);
-  const s = findSuggestion(rows, row.suggestion);
+  const s = mine ? findSuggestion(rows, row.suggestion) : null;
   if (s) {
     const { approved_at, slug, ...rest } = s; // eslint-disable-line no-unused-vars
     store.writeSuggestions(ctx.home, replaceRow(rows, Object.assign(rest, { status: 'pending' })));
   }
-  return { before: { path: row.after.path }, after: { path: dest, suggestion_status: 'pending' } };
+  return { before: { path: row.after.path }, after: { path: dest, suggestion_status: s ? 'pending' : null } };
 }
 
 function rollbackDismiss(row, ctx) {
@@ -317,8 +398,8 @@ function rollback(args, ctx) {
   if (later) { ctx.out(`${row.id} cannot be rolled back yet: roll back ${later.id} (${later.action}) first.\n`); return 1; }
   const state = store.readState(ctx.home);
   let change;
-  if (row.action === 'approve') change = rollbackApprove(row, ctx, state);
-  else if (row.action === 'dismiss') change = rollbackDismiss(row, ctx);
+  if (row.action === 'approve' || row.action === 'promote') change = rollbackApprove(row, ctx, state);
+  else if (row.action === 'dismiss' || row.action === 'skip') change = rollbackDismiss(row, ctx);
   else change = rollbackItem(row, ctx, state);
   const auditId = store.audit(ctx.home, ctx.now, 'rollback', Object.assign({ target: row.id, target_action: row.action, slug: row.slug, suggestion: row.suggestion }, change));
   ctx.out(`Rolled back ${row.id} (${row.action}${row.slug ? ` ${row.slug}` : ''}${row.suggestion ? ` ${row.suggestion}` : ''}) (audit ${auditId}).\n`);
@@ -328,6 +409,7 @@ function rollback(args, ctx) {
 // ---------------------------------------------------------------- session start
 
 function sessionStart(args, ctx) {
+  try { sync([], ctx, true); } catch { /* next session retries */ }
   const state = store.readState(ctx.home);
   const last = Date.parse(state.last_curate_at);
   if (!Number.isFinite(last) || ctx.now - last >= CURATE_EVERY_DAYS * store.DAY_MS) {
@@ -349,13 +431,14 @@ const COMMANDS = {
   pin: (a, c) => setPinned(a, c, true),
   unpin: (a, c) => setPinned(a, c, false),
   curate: (a, c) => curate(a, c, false),
+  sync: (a, c) => sync(a, c, false),
   rollback,
   'session-start': sessionStart,
   'sync-agents': (a, c) => { if (store.syncAgentsSection(c.home)) c.out(`Updated the learned section of ${store.learningPaths(c.home).agentsMd}\n`); return 0; },
 };
 
 // Commands whose success can add, move, or restore a rule file.
-const RULE_MUTATIONS = new Set(['approve', 'curate', 'rollback']);
+const RULE_MUTATIONS = new Set(['approve', 'curate', 'rollback', 'sync']);
 
 // Returns the process exit code. opts (tests): {home, now, out}.
 function main(argv, opts) {

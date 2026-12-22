@@ -1,0 +1,61 @@
+{
+  "items": {
+    "learned-name-temp-files": {
+      "slug": "learned-name-temp-files",
+      "kind": "rule",
+      "status": "active",
+      "pinned": false,
+      "path": "/home/example/.claude/rules/user/learned-name-temp-files.md",
+      "suggestion": "L4",
+      "approved_at": "2026-05-02T09:30:00.000Z",
+      "last_used_at": null,
+      "harness": "claude",
+      "targets": ["claude", "codex"],
+      "text": "Name every temp file after the test that creates it.",
+      "source_text": "temp files should carry the name of their test"
+    },
+    "learned-stale-example-rule": {
+      "slug": "learned-stale-example-rule",
+      "kind": "rule",
+      "status": "stale",
+      "pinned": false,
+      "path": "/home/example/.claude/rules/user/learned-stale-example-rule.md",
+      "suggestion": "L5",
+      "approved_at": "2026-04-01T09:30:00.000Z",
+      "last_used_at": null,
+      "harness": "claude",
+      "targets": ["claude", "codex"],
+      "text": "Keep example fixtures small.",
+      "source_text": "keep example fixtures small"
+    },
+    "learned-archived-example-rule": {
+      "slug": "learned-archived-example-rule",
+      "kind": "rule",
+      "status": "archived",
+      "pinned": false,
+      "path": "/home/example/.claude/rules/user/learned-archived-example-rule.md",
+      "archived_path": "/home/example/.config/agent-harness/learned-archive/20260501T000000Z/learned-archived-example-rule.md",
+      "suggestion": "L6",
+      "approved_at": "2026-03-01T09:30:00.000Z",
+      "last_used_at": null,
+      "harness": "claude",
+      "targets": ["claude", "codex"],
+      "text": "Prefer small commits.",
+      "source_text": "prefer small commits"
+    },
+    "learned-claude-only-example": {
+      "slug": "learned-claude-only-example",
+      "kind": "rule",
+      "status": "active",
+      "pinned": false,
+      "path": "/home/example/.claude/rules/user/learned-claude-only-example.md",
+      "suggestion": "L7",
+      "approved_at": "2026-02-01T09:30:00.000Z",
+      "last_used_at": null,
+      "harness": "claude",
+      "text": "Never shared: no targets on this item.",
+      "source_text": "never shared"
+    }
+  },
+  "last_curate_at": "2026-05-01T00:00:00.000Z"
+}

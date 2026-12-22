@@ -1,10 +1,10 @@
 #!/usr/bin/env node
 // Learning loop (hooks/learning-store.js, learning-review.js, learning-cli.js),
-// Codex port of my-claude's tests/learning-loop.test.js: correction and
-// repeated-workflow detection from Codex rollouts, the Stop marker ->
-// SessionStart review, the pending queue, approval into the user-owned layer
+// Codex port of my-claude's tests/learning-loop.test.js: the Stop marker ->
+// SessionStart review (learned-skill use), approval into the user-owned layer
 // (learned-rules + the AGENTS.md learned section, skills/learned-*), the
-// curator, rollback, and SessionStart surfacing. Runs against synthetic $HOMEs
+// curator (rules never age, skills do), rollback, SessionStart surfacing, and
+// the rules shared with my-claude (mirror, repair, archive, hand edits). Runs against synthetic $HOMEs
 // only — never the developer's real ~/.codex or ~/.config/agent-harness.
 // `node tests/learning-loop.test.js`
 'use strict';
@@ -41,6 +41,30 @@ function runCli(home, argv, now) {
   return { code, out };
 }
 
+
+// Pending Codex rows (what older versions queued; nothing queues them now).
+function seedRows(home, cands, now, session) {
+  const rows = store.readSuggestions(home);
+  const added = [];
+  for (const c of cands) {
+    const n = rows.reduce((max, r) => Math.max(max, parseInt(String(r.id).slice(1), 10) || 0), 0);
+    const row = Object.assign({ id: `L${n + 1}`, status: 'pending', key: `seed:${n + 1}`, created_at: new Date(now || NOW).toISOString(), harness: 'codex', session: session || 's' }, c);
+    rows.push(row);
+    added.push(row);
+  }
+  store.writeSuggestions(home, rows);
+  return added;
+}
+const ruleRow = (text) => ({ kind: 'rule', text, context: null, scope: 'global', evidence: [] });
+const skillRow = (name) => ({ kind: 'skill', name, steps: [{ id: '$investigate', kind: 'skill' }, { id: 'debugger', kind: 'agent' }], intents: ['Debug'], evidence: ['w0', 'w1', 'w2'] });
+// An item my-claude approved and shared (invented text), as it writes it.
+function claudeItem(slug, over) {
+  return Object.assign({ slug, kind: 'rule', status: 'active', pinned: false, path: `/h/.claude/rules/user/${slug}.md`, suggestion: 'L9', approved_at: new Date(NOW).toISOString(), last_used_at: null, harness: 'claude', targets: ['claude', 'codex'], text: 'Name every temp file after its test.', source_text: 'tmp files should be named like the test' }, over || {});
+}
+function putState(home, items) {
+  store.writeState(home, { items: Object.fromEntries(items.map((it) => [it.slug, it])), last_curate_at: null });
+}
+
 // ---------------------------------------------------------------- rollouts
 // Shapes observed in codex-cli 0.158 rollouts (see tests/adoption-ledger.test.js).
 
@@ -69,86 +93,31 @@ function writeRollout(lines) {
   return file;
 }
 
-// ---------------------------------------------------------------- correction rule (same cases as my-claude)
-
-const correctionCases = [
-  ["Don't use tables in the summary.", true],
-  ['Never push to main without asking.', true],
-  ['Always write tests first', true],
-  ['No, don’t add comments to every line', true],
-  ['You should always run the linter before committing', true],
-  ['From now on answer in Korean', true],
-  ['Stop doing force pushes', true],
-  ['Use pnpm instead of npm', true],
-  ['표는 항상 한국어로 작성해줘, 영어 헤더 쓰지 마', true],
-  ['영어 헤더 쓰지 마세요', true],
-  ['다음부터 커밋 전에 테스트 돌려', true],
-  ['앞으로 커밋 메시지는 영어로 써줘', true],
-  ['npm 말고 pnpm 써', true],
-  ['그렇게 하지 말고 파일을 나눠', true],
-  ['it always fails on CI', false],
-  ["I don't know why it broke", false],
-  ['Should I always use pnpm?', false],
-  ['Why did you use npm instead of pnpm?', false],
-  ['never mind, keep going', false],
-  ['Ok, never mind.', false],
-  ['No, never mind, keep going', false],
-  ["Don't know, you pick", false],
-  ["Don't worry about the warnings", false],
-  ['항상 그랬잖아', false],
-  ['제가 대신 할게요', false],
-  ['다음부터 이렇게 할까?', false],
-  ['looks good, ship it', false],
-];
-for (const [text, want] of correctionCases) {
-  check(`correction ${JSON.stringify(text)} -> ${want}`, review.isCorrection(text) === want);
-}
-check('"always" inside a code block is not a correction', review.correctionText('Run this:\n```\n# always run tests\n```') === null);
-check('"never" inside inline code is not a correction', review.correctionText('the flag is `--never-fail`, check it') === null);
-check('quoted line is not a correction', review.correctionText('> Always use tabs\nthat is what the doc says') === null);
-check('slash command is not a correction', review.correctionText('/review never skip tests') === null);
-check('$skill prompt is not a correction', review.correctionText('$review never skip tests') === null);
-check('tagged block is not a correction', review.correctionText('<environment_context>Always ...</environment_context>') === null);
-check('a long pasted brief is not a correction', review.correctionText(`Always do X. ${'context '.repeat(300)}`) === null);
-check('correcting sentences are kept, others dropped',
-  review.correctionText('Nice work. Don\'t use emojis in commit messages. Thanks') === "Don't use emojis in commit messages.");
-check('correction text capped at 200 chars', review.correctionText(`Always ${'x'.repeat(400)}`).length === 200);
-
 // ---------------------------------------------------------------- rollout scan
 
 {
   const HOME = newHome();
-  const timeline = review.readTimeline(writeRollout([
+  const file = writeRollout([
     started('t1'),
     userLine('Always use the executor for this. Build the report.'),
     spawnLine('executor'),
-    toolOutputLine('Always remember: results here'),
     agentLine(),
     started('t2'),
     userLine('표는 항상 한국어로 작성해줘, 영어 헤더 쓰지 마'),
     skillLine('learned-investigate-then-debugger'),
     agentLine(),
-    hookPromptLine('[FinalReport] Always end with the report tables.'),
     started('t3'),
-    userLine('what does it do?'),
+    userLine("Don't use emojis. Never add a summary table."),
     agentLine(),
-  ]), HOME);
-  const scan = review.scanTimeline(timeline);
-  check('first prompt of the session is never a correction', scan.rules.length === 1, JSON.stringify(scan.rules));
-  check('tool output and hook prompts are not user messages', !scan.rules.some((r) => /remember|report tables/.test(r.text)));
-  check('context = the agent that ran just before', scan.rules[0] && scan.rules[0].context && scan.rules[0].context.id === 'executor' && scan.rules[0].context.kind === 'agent');
-  check('$learned-* skill use is recorded (without the $)', scan.skillUses.length === 1 && scan.skillUses[0] === 'learned-investigate-then-debugger', JSON.stringify(scan.skillUses));
-}
-
-{
-  const picked = review.pickRules([
-    { text: '수정은 하지마' },
-    { text: '앞으로 표는 한국어로 써줘' },
-    { text: '멈추지 말고 진행해' },
-    { text: '멈추지 말고 진행해!' },
-  ]).map((r) => r.text);
-  check('per session: at most 2 rules, standing phrasing first, then latest, deduped',
-    picked.length === 2 && picked[0] === '앞으로 표는 한국어로 써줘' && picked[1] === '멈추지 말고 진행해!', picked.join(' | '));
+  ]);
+  check('$learned-* skill use is recorded (without the $)', review.learnedSkillUses(file, HOME).join() === 'learned-investigate-then-debugger', review.learnedSkillUses(file, HOME).join());
+  check('regex rule detection is gone', ['isCorrection', 'correctionText', 'pickRules', 'scanTimeline', 'queueSuggestions', 'workflowCandidates'].every((n) => !(n in review)));
+  // Reviewing corrections and an accepted chain queues nothing.
+  const ledger = [];
+  for (let i = 0; i < 3; i++) ledger.push({ ts: new Date(NOW - DAY).toISOString(), harness: 'codex', session: `w${i}`, kind: 'skill', id: '$investigate', intent: 'Debug', verdict: 'accept', signal: 'reply', evidence: 'x' }, { ts: new Date(NOW - DAY + 60000).toISOString(), harness: 'codex', session: `w${i}`, kind: 'agent', id: 'debugger', intent: 'Debug', verdict: 'accept', signal: 'reply', evidence: 'x' });
+  store.writeAtomic(path.join(HOME, '.config', 'agent-harness', 'adoption-ledger.jsonl'), ledger.map((e) => JSON.stringify(e) + '\n').join(''));
+  review.review({ home: HOME, now: NOW, transcriptPath: file, session: 's' });
+  check('corrections and accepted chains create no suggestions', store.readSuggestions(HOME).length === 0 && !store.readAudit(HOME).some((r) => r.action === 'suggest'));
 }
 
 // ---------------------------------------------------------------- Stop mark -> SessionStart review (spawned)
@@ -157,13 +126,17 @@ check('correction text capped at 200 chars', review.correctionText(`Always ${'x'
   const HOME = newHome();
   const rollout = writeRollout([
     started('t1'), userLine('Summarize the release notes'), spawnLine('executor'), agentLine(),
-    started('t2'), userLine('표는 항상 한국어로 작성해줘, 영어 헤더 쓰지 마'), agentLine(),
+    started('t2'), userLine('Use the saved flow'), skillLine('learned-demo-flow'), agentLine(),
+    started('t3'), userLine('표는 항상 한국어로 작성해줘, 영어 헤더 쓰지 마'), agentLine(),
   ]);
+  const skillFile = path.join(HOME, '.codex', 'skills', 'learned-demo-flow');
+  store.writeAtomic(path.join(skillFile, 'SKILL.md'), '---\nname: learned-demo-flow\n---\n');
+  putState(HOME, [{ slug: 'learned-demo-flow', kind: 'skill', status: 'active', pinned: false, path: skillFile, suggestion: 'L1', approved_at: new Date(NOW - 5 * DAY).toISOString(), last_used_at: null, harness: 'codex' }]);
   const env = Object.assign({}, process.env, { HOME, USERPROFILE: HOME });
   const stop = { hook_event_name: 'Stop', session_id: 'sess-a', turn_id: 't2', transcript_path: rollout, stop_hook_active: false, last_assistant_message: 'ok' };
   const m = cp.spawnSync('node', [REVIEW, 'mark'], { env, encoding: 'utf8', input: JSON.stringify(stop) });
   check('mark: exits 0 and prints nothing', m.status === 0 && m.stdout === '' && m.stderr === '', m.stderr);
-  check('mark: one marker for the session, nothing reviewed yet', fs.existsSync(review.markerPath(HOME, 'sess-a')) && store.readSuggestions(HOME).length === 0);
+  check('mark: one marker for the session, nothing reviewed yet', fs.existsSync(review.markerPath(HOME, 'sess-a')) && !store.readState(HOME).items['learned-demo-flow'].last_used_at);
   const sub = cp.spawnSync('node', [REVIEW, 'mark'], { env, encoding: 'utf8', input: JSON.stringify(Object.assign({}, stop, { session_id: 'sub-1', agent_id: 'a1' })) });
   check('mark: a subagent Stop writes no marker', sub.status === 0 && !fs.existsSync(review.markerPath(HOME, 'sub-1')));
   const t0 = Date.now();
@@ -171,20 +144,11 @@ check('correction text capped at 200 chars', review.correctionText(`Always ${'x'
   const ms = Date.now() - t0;
   check('pending: exits 0 and prints nothing', r.status === 0 && r.stdout === '' && r.stderr === '', `stdout=${JSON.stringify(r.stdout)} stderr=${r.stderr}`);
   check('pending: runs under 500 ms (process start included)', ms < 500, `${ms} ms`);
-  const rows = store.readSuggestions(HOME);
-  check('rule suggestion queued from the correction', rows.length === 1 && rows[0].kind === 'rule' && rows[0].status === 'pending'
-    && rows[0].text === '표는 항상 한국어로 작성해줘, 영어 헤더 쓰지 마' && rows[0].context.id === 'executor' && rows[0].scope === 'global'
-    && rows[0].session === 'sess-a' && rows[0].harness === 'codex', JSON.stringify(rows));
+  check('pending: the use of the learned skill is recorded', !!store.readState(HOME).items['learned-demo-flow'].last_used_at);
+  check('pending: the Korean correction queued nothing', store.readSuggestions(HOME).length === 0);
   check('pending: the marker is consumed (each session reviewed once)', !fs.existsSync(review.markerPath(HOME, 'sess-a')));
-  check('nothing written to learned-rules/, skills/ or AGENTS.md before approval',
-    !fs.existsSync(path.join(HOME, '.codex', 'learned-rules')) && !fs.existsSync(path.join(HOME, '.codex', 'skills')) && !fs.existsSync(path.join(HOME, '.codex', 'AGENTS.md')));
-
-  // Resumed session: marked again, reviewed again -> nothing queued twice, budget kept.
-  fs.appendFileSync(rollout, [started('t3'), userLine("Don't use emojis. Never add a summary table."), agentLine(), started('t4'), userLine('Always answer in English.'), agentLine()].join('\n') + '\n');
-  cp.spawnSync('node', [REVIEW, 'mark'], { env, encoding: 'utf8', input: JSON.stringify(stop) });
-  cp.spawnSync('node', [REVIEW, 'pending'], { env, encoding: 'utf8' });
-  const again = store.readSuggestions(HOME);
-  check('re-review of a resumed session: no duplicate, at most 2 rules per session in total', again.length === 2 && again.filter((s) => s.session === 'sess-a').length === 2, JSON.stringify(again.map((s) => s.text)));
+  check('nothing written to learned-rules/ or AGENTS.md by a review',
+    !fs.existsSync(path.join(HOME, '.codex', 'learned-rules')) && !fs.existsSync(path.join(HOME, '.codex', 'AGENTS.md')));
 
   const bad = cp.spawnSync('node', [REVIEW, 'mark'], { env, encoding: 'utf8', input: 'not json' });
   check('malformed payload -> silent exit 0', bad.status === 0 && bad.stdout === '');
@@ -197,60 +161,7 @@ check('correction text capped at 200 chars', review.correctionText(`Always ${'x'
   check('markers older than 30 days are dropped unreviewed', !fs.existsSync(path.join(scratch, 'review-old.json')));
 }
 
-// ---------------------------------------------------------------- workflow detection
-
-function ev(session, id, kind, verdict, daysAgo, minute, intent, harness) {
-  return { ts: new Date(NOW - daysAgo * DAY + minute * 60000).toISOString(), harness: harness || 'codex', session, kind, id, intent: intent || 'Debug', verdict, signal: 'reply', evidence: 'x' };
-}
-function chainSessions(n, daysAgo) {
-  const out = [];
-  for (let i = 0; i < n; i++) {
-    out.push(ev(`w${i}`, '$investigate', 'skill', 'accept', daysAgo || 1, 0));
-    out.push(ev(`w${i}`, 'debugger', 'agent', 'accept', daysAgo || 1, 1));
-  }
-  return out;
-}
-{
-  const three = review.workflowCandidates(chainSessions(3), NOW);
-  check('chain accepted in 3 sessions -> skill suggestion', three.length === 1 && three[0].name === 'learned-investigate-then-debugger'
-    && three[0].steps.map((s) => `${s.kind}:${s.id}`).join(',') === 'skill:$investigate,agent:debugger'
-    && three[0].intents[0] === 'Debug' && three[0].evidence.length === 3, JSON.stringify(three));
-  check('chain accepted in 2 sessions -> nothing', review.workflowCandidates(chainSessions(2), NOW).length === 0);
-  check('sessions older than 30 days do not count', review.workflowCandidates([...chainSessions(2), ...chainSessions(1, 40).map((e) => Object.assign({}, e, { session: 'old' }))], NOW).length === 0);
-  const broken = chainSessions(3).flatMap((e) => (e.id === 'debugger' ? [ev(e.session, 'executor', 'agent', 'reject', 1, 0.5), e] : [e]));
-  check('a reject between the two breaks the chain', review.workflowCandidates(broken, NOW).length === 0);
-  const longer = [];
-  for (let i = 0; i < 3; i++) {
-    longer.push(ev(`x${i}`, '$investigate', 'skill', 'accept', 1, 0), ev(`x${i}`, 'debugger', 'agent', 'accept', 1, 1), ev(`x${i}`, 'test-engineer', 'agent', 'accept', 1, 2));
-  }
-  const l = review.workflowCandidates(longer, NOW);
-  check('sub-chains of a qualifying longer chain are dropped', l.length === 1 && l[0].steps.length === 3, JSON.stringify(l.map((c) => c.name)));
-  check('my-claude ledger rows are not Codex workflows', review.workflowCandidates(chainSessions(3).map((e) => Object.assign({}, e, { harness: 'claude' })), NOW).length === 0);
-  check('rows without a harness field are my-claude\'s', review.workflowCandidates(chainSessions(3).map((e) => { const { harness, ...rest } = e; return rest; }), NOW).length === 0); // eslint-disable-line no-unused-vars
-  const learned = chainSessions(3).map((e) => (e.id === '$investigate' ? Object.assign({}, e, { id: '$learned-x' }) : e));
-  check('a $learned-* skill never starts a new learned chain', review.workflowCandidates(learned, NOW).length === 0);
-}
-
-// ---------------------------------------------------------------- dedupe + cap + shared store
-
-{
-  const HOME = newHome();
-  const rule = (text) => ({ kind: 'rule', text, context: null, scope: 'global', evidence: ['s'] });
-  review.queueSuggestions(HOME, [rule("Don't use tables.")], NOW, 's1');
-  review.queueSuggestions(HOME, [rule("don't use TABLES")], NOW, 's2');
-  check('dedupe: same normalized text queued once', store.readSuggestions(HOME).length === 1);
-  runCli(HOME, ['dismiss', 'L1']);
-  review.queueSuggestions(HOME, [rule("Don't use tables!")], NOW, 's3');
-  check('dismissed key is never re-queued', store.readSuggestions(HOME).length === 1 && store.readSuggestions(HOME)[0].status === 'dismissed');
-  review.queueSuggestions(HOME, ['Always a', 'Always b', 'Always c', 'Always d', 'Always e', 'Always f', 'Always g'].map(rule), NOW, 's4');
-  const pending = store.readSuggestions(HOME).filter((s) => s.status === 'pending');
-  const refused = store.readAudit(HOME).filter((r) => r.action === 'cap_refused');
-  check('cap: at most 5 pending', pending.length === 5, `${pending.length}`);
-  check('cap: refusals audited as cap_refused', refused.length === 2 && refused.every((r) => r.key && r.reason && r.harness === 'codex'), JSON.stringify(refused));
-  review.queueSuggestions(HOME, ['Always f', 'Always g'].map(rule), NOW, 's5');
-  check('cap: a key refused before is not re-audited', store.readAudit(HOME).filter((r) => r.action === 'cap_refused').length === 2);
-  check('every queued suggestion is audited', store.readAudit(HOME).filter((r) => r.action === 'suggest').length === 6);
-}
+// ---------------------------------------------------------------- shared store (my-claude rows)
 
 {
   // Shared with my-claude: its rows (explicit "claude" or legacy without a
@@ -262,14 +173,17 @@ function chainSessions(n, daysAgo) {
     { id: 'L2', kind: 'rule', status: 'pending', key: 'rule:always legacy', text: 'Always legacy', created_at: new Date(NOW).toISOString(), session: 'c' },
   ];
   store.writeAtomic(p.suggestions, claudeRows.map((r) => JSON.stringify(r) + '\n').join(''));
-  const before = fs.readFileSync(p.suggestions, 'utf8');
-  review.queueSuggestions(HOME, [{ kind: 'rule', text: 'Always claude', context: null, scope: 'global', evidence: [] }], NOW, 's');
+  runCli(HOME, ['sync']);
+  runCli(HOME, ['session-start']);
+  seedRows(HOME, [ruleRow('Always claude')]);
   const rows = store.readSuggestions(HOME);
-  check('shared store: my-claude rows kept byte for byte', fs.readFileSync(p.suggestions, 'utf8').startsWith(before));
+  check('shared store: my-claude rows kept byte for byte', fs.readFileSync(p.suggestions, 'utf8').startsWith(claudeRows.map((r) => JSON.stringify(r) + '\n').join('')));
   check('shared store: same text from Codex is its own suggestion with the next id', rows.length === 3 && rows[2].id === 'L3' && rows[2].harness === 'codex', JSON.stringify(rows.map((r) => r.id)));
   const list = runCli(HOME, ['list']).out;
   check('learn list shows only Codex rows', list.includes('L3') && !list.includes('L1 ') && !list.includes('L2 '), list);
   check('approving another harness\'s suggestion is refused', runCli(HOME, ['approve', 'L1']).code === 1);
+  const pend = runCli(HOME, ['dismiss', 'L3']);
+  check('an existing pending Codex row can still be dismissed', pend.code === 0 && store.readSuggestions(HOME)[2].status === 'dismissed', pend.out);
 }
 
 // ---------------------------------------------------------------- approve rule + skill, AGENTS.md, registry
@@ -282,7 +196,7 @@ function chainSessions(n, daysAgo) {
   const userAgents = '# my-codex\n\n## Default Agent\n<!-- my-codex:default-agent -->\n\nBoss.\n\n## My own notes\n\nKeep me.\n';
   store.writeAtomic(agentsMd, userAgents);
   fs.chmodSync(agentsMd, 0o640);
-  review.queueSuggestions(HOME, [{ kind: 'rule', text: '표는 항상 한국어로 작성해줘, 영어 헤더 쓰지 마', context: { kind: 'agent', id: 'executor' }, scope: 'global', evidence: ['sess-a'] }], NOW, 'sess-a');
+  seedRows(HOME, [{ kind: 'rule', text: '표는 항상 한국어로 작성해줘, 영어 헤더 쓰지 마', context: { kind: 'agent', id: 'executor' }, scope: 'global', evidence: ['sess-a'] }], NOW, 'sess-a');
   const a = runCli(HOME, ['approve', 'L1', '--as', 'Write tables in Korean, with no English headers.']);
   const ruleFile = path.join(HOME, '.codex', 'learned-rules', 'learned-write-tables-in-korean-with-no-english.md');
   const ruleText = fs.existsSync(ruleFile) ? fs.readFileSync(ruleFile, 'utf8') : '';
@@ -299,13 +213,13 @@ function chainSessions(n, daysAgo) {
   check('approve audited with before/after paths', approveAudit && approveAudit.before.path === null && approveAudit.after.path === ruleFile && approveAudit.harness === 'codex');
   check('approving twice is refused', runCli(HOME, ['approve', 'L1']).code === 1);
 
-  review.queueSuggestions(HOME, [{ kind: 'rule', text: '항상 존댓말로 답해줘', context: null, scope: 'global', evidence: ['s'] }], NOW, 's');
+  seedRows(HOME, [{ kind: 'rule', text: '항상 존댓말로 답해줘', context: null, scope: 'global', evidence: ['s'] }], NOW, 's');
   runCli(HOME, ['approve', 'L2']);
   check('Korean-only rule without --as gets a stable slug', fs.existsSync(path.join(HOME, '.codex', 'learned-rules', 'learned-rule-l2.md')));
   check('AGENTS.md: a rule without --as is stated with the quoted sentence', fs.readFileSync(agentsMd, 'utf8').includes('Follow the user\'s instruction: "항상 존댓말로 답해줘" (`learned-rule-l2`)'));
   check('sync-agents is idempotent (no rewrite when nothing changed)', store.syncAgentsSection(HOME) === false);
 
-  review.queueSuggestions(HOME, review.workflowCandidates(chainSessions(3), NOW), NOW, 's');
+  seedRows(HOME, [skillRow('learned-investigate-then-debugger')]);
   const b = runCli(HOME, ['approve', 'L3']);
   const skillFile = path.join(HOME, '.codex', 'skills', 'learned-investigate-then-debugger', 'SKILL.md');
   const skillText = fs.existsSync(skillFile) ? fs.readFileSync(skillFile, 'utf8') : '';
@@ -339,7 +253,7 @@ function chainSessions(n, daysAgo) {
     state.items[`learned-r${i}`] = { slug: `learned-r${i}`, kind: 'rule', status: i % 2 ? 'stale' : 'active', path: p, approved_at: new Date(NOW).toISOString(), harness: 'codex' };
   }
   store.writeState(HOME, state);
-  review.queueSuggestions(HOME, [{ kind: 'rule', text: 'Always one more', context: null, scope: 'global', evidence: [] }], NOW, 's');
+  seedRows(HOME, [{ kind: 'rule', text: 'Always one more', context: null, scope: 'global', evidence: [] }], NOW, 's');
   const r = runCli(HOME, ['approve', 'L1']);
   check('approve beyond 20 live items is refused', r.code === 1 && /curate/.test(r.out) && store.readSuggestions(HOME)[0].status === 'pending', r.out);
   check('cap-20 refusal audited', store.readAudit(HOME).some((a) => a.action === 'cap_refused' && a.suggestion === 'L1'));
@@ -351,67 +265,75 @@ function chainSessions(n, daysAgo) {
 {
   const HOME = newHome();
   const agentsMd = path.join(HOME, '.codex', 'AGENTS.md');
-  const rule = (text) => ({ kind: 'rule', text, context: null, scope: 'global', evidence: [] });
-  review.queueSuggestions(HOME, [rule('Always alpha'), rule('Always beta'), rule('Always gamma')], NOW, 's');
-  runCli(HOME, ['approve', 'L1']);
-  runCli(HOME, ['approve', 'L2']);
-  runCli(HOME, ['approve', 'L3']);
+  seedRows(HOME, [ruleRow('Always alpha'), ruleRow('Always beta'), ruleRow('Always gamma'), skillRow('learned-sa'), skillRow('learned-sb'), skillRow('learned-sc')]);
+  for (const id of ['L1', 'L2', 'L3', 'L4', 'L5', 'L6']) runCli(HOME, ['approve', id]);
   const slugs = Object.keys(store.readState(HOME).items).sort();
-  check('three rules approved', slugs.join(',') === 'learned-always-alpha,learned-always-beta,learned-always-gamma', slugs.join(','));
-  check('pin <slug>', runCli(HOME, ['pin', 'learned-always-gamma']).code === 0 && store.readState(HOME).items['learned-always-gamma'].pinned === true);
+  check('three rules and three skills approved', slugs.join(',') === 'learned-always-alpha,learned-always-beta,learned-always-gamma,learned-sa,learned-sb,learned-sc', slugs.join(','));
+  check('pin <slug> (a skill)', runCli(HOME, ['pin', 'learned-sb']).code === 0 && store.readState(HOME).items['learned-sb'].pinned === true);
+  const withUse = store.readState(HOME);
+  store.writeState(HOME, Object.assign({}, withUse, { items: Object.assign({}, withUse.items, { 'learned-sc': Object.assign({}, withUse.items['learned-sc'], { last_used_at: new Date(NOW + 20 * DAY).toISOString() }) }) }));
 
   const dry = runCli(HOME, ['curate', '--dry-run'], NOW + 31 * DAY);
-  check('curate --dry-run reports but changes nothing', /Would change/.test(dry.out) && store.readState(HOME).items['learned-always-alpha'].status === 'active', dry.out);
-  const beta = store.readState(HOME);
-  store.writeState(HOME, Object.assign({}, beta, { items: Object.assign({}, beta.items, { 'learned-always-beta': Object.assign({}, beta.items['learned-always-beta'], { last_used_at: new Date(NOW + 20 * DAY).toISOString() }) }) }));
+  check('curate --dry-run reports but changes nothing', /Would change/.test(dry.out) && /learned-sa: active -> stale/.test(dry.out) && store.readState(HOME).items['learned-sa'].status === 'active', dry.out);
   runCli(HOME, ['curate'], NOW + 31 * DAY);
   let st = store.readState(HOME).items;
-  check('curate: 31 days unused -> stale', st['learned-always-alpha'].status === 'stale');
-  check('curate: recently used -> stays active', st['learned-always-beta'].status === 'active');
-  check('curate: pinned -> exempt', st['learned-always-gamma'].status === 'active');
-  check('curate: a stale rule stays in AGENTS.md', fs.readFileSync(agentsMd, 'utf8').includes('learned-always-alpha'));
+  check('curate: skill unused 31 days -> stale', st['learned-sa'].status === 'stale');
+  check('curate: skill used recently -> stays active', st['learned-sc'].status === 'active');
+  check('curate: pinned skill -> exempt', st['learned-sb'].status === 'active');
+  check('curate: rules do not age (31 days)', ['alpha', 'beta', 'gamma'].every((n) => st[`learned-always-${n}`].status === 'active'));
 
-  const alphaPath = st['learned-always-alpha'].path;
+  const saPath = st['learned-sa'].path;
   runCli(HOME, ['curate'], NOW + 100 * DAY);
   st = store.readState(HOME).items;
-  check('curate: 100 days unused -> archived (moved, not deleted)', st['learned-always-alpha'].status === 'archived' && !fs.existsSync(alphaPath)
-    && fs.existsSync(st['learned-always-alpha'].archived_path) && st['learned-always-alpha'].archived_path.startsWith(store.learningPaths(HOME).archive));
-  check('curate: archived rule leaves the AGENTS.md section', !fs.readFileSync(agentsMd, 'utf8').includes('learned-always-alpha') && fs.readFileSync(agentsMd, 'utf8').includes('learned-always-gamma'));
-  check('curate: pinned still exempt at 100 days', st['learned-always-gamma'].status === 'active' && fs.existsSync(st['learned-always-gamma'].path));
+  check('curate: skill unused 100 days -> archived (moved, not deleted)', st['learned-sa'].status === 'archived' && !fs.existsSync(saPath)
+    && fs.existsSync(st['learned-sa'].archived_path) && st['learned-sa'].archived_path.startsWith(store.learningPaths(HOME).archive));
+  check('curate: rules are never archived (100 days) and stay in AGENTS.md', ['alpha', 'beta', 'gamma'].every((n) => st[`learned-always-${n}`].status === 'active' && fs.existsSync(st[`learned-always-${n}`].path))
+    && fs.readFileSync(agentsMd, 'utf8').includes('learned-always-alpha'));
+  check('curate: pinned skill still exempt at 100 days', st['learned-sb'].status === 'active' && fs.existsSync(st['learned-sb'].path));
 
-  const archiveRow = store.readAudit(HOME).filter((r) => r.action === 'archive' && r.slug === 'learned-always-alpha').pop();
+  const archiveRow = store.readAudit(HOME).filter((r) => r.action === 'archive' && r.slug === 'learned-sa').pop();
   const rb = runCli(HOME, ['rollback', archiveRow.id], NOW + 100 * DAY);
   st = store.readState(HOME).items;
-  check('rollback archive -> file back in place, status restored, back in AGENTS.md', rb.code === 0 && fs.existsSync(alphaPath) && st['learned-always-alpha'].status === 'stale'
-    && fs.readFileSync(agentsMd, 'utf8').includes('learned-always-alpha'), rb.out);
+  check('rollback archive -> skill back in place, status restored', rb.code === 0 && fs.existsSync(saPath) && st['learned-sa'].status === 'stale', rb.out);
   check('rolling back the same mutation twice is refused', runCli(HOME, ['rollback', archiveRow.id]).code === 1);
   check('unknown audit id is refused', runCli(HOME, ['rollback', 'nope']).code === 1);
 
-  const approveRow = store.readAudit(HOME).find((r) => r.action === 'approve' && r.suggestion === 'L2');
-  const betaPath = approveRow.after.path;
+  const approveRow = store.readAudit(HOME).find((r) => r.action === 'approve' && r.suggestion === 'L4');
   const blocked = runCli(HOME, ['rollback', approveRow.id]);
-  const staleRow = store.readAudit(HOME).find((r) => r.action === 'stale' && r.slug === 'learned-always-beta');
-  check('rollback is last-in-first-out per item: a later mutation must go first', blocked.code === 1 && blocked.out.includes(`roll back ${staleRow.id}`) && fs.existsSync(betaPath), blocked.out);
-  check('rollback stale -> active', runCli(HOME, ['rollback', staleRow.id]).code === 0 && store.readState(HOME).items['learned-always-beta'].status === 'active');
+  const staleRow = store.readAudit(HOME).find((r) => r.action === 'stale' && r.slug === 'learned-sa');
+  check('rollback is last-in-first-out per item: a later mutation must go first', blocked.code === 1 && blocked.out.includes(`roll back ${staleRow.id}`) && fs.existsSync(approveRow.after.path), blocked.out);
+  check('rollback stale -> active', runCli(HOME, ['rollback', staleRow.id]).code === 0 && store.readState(HOME).items['learned-sa'].status === 'active');
   const rb2 = runCli(HOME, ['rollback', approveRow.id]);
-  check('rollback approve -> file archived, suggestion pending again, gone from AGENTS.md', rb2.code === 0 && !fs.existsSync(betaPath)
-    && !store.readState(HOME).items['learned-always-beta'] && store.readSuggestions(HOME).find((s) => s.id === 'L2').status === 'pending'
-    && !fs.readFileSync(agentsMd, 'utf8').includes('learned-always-beta'), rb2.out);
-  const archived = fs.readdirSync(store.learningPaths(HOME).archive, { recursive: true }).filter((f) => String(f).endsWith('learned-always-beta.md'));
-  check('rolled-back approval kept in learned-archive/', archived.length === 1);
+  check('rollback approve (skill) -> dir archived, suggestion pending again', rb2.code === 0 && !fs.existsSync(approveRow.after.path)
+    && !store.readState(HOME).items['learned-sa'] && store.readSuggestions(HOME).find((x) => x.id === 'L4').status === 'pending', rb2.out);
+  const archived = fs.readdirSync(store.learningPaths(HOME).archive, { recursive: true }).filter((f) => String(f).endsWith('learned-sa'));
+  check('rolled-back approval kept in learned-archive/', archived.length >= 1);
+
+  // A stale rule (aged by an older version) returns to active and stays in AGENTS.md.
+  const cur = store.readState(HOME);
+  store.writeState(HOME, Object.assign({}, cur, { items: Object.assign({}, cur.items, { 'learned-always-alpha': Object.assign({}, cur.items['learned-always-alpha'], { status: 'stale' }) }) }));
+  check('a stale rule is still rendered in AGENTS.md', (runCli(HOME, ['sync']), fs.readFileSync(agentsMd, 'utf8').includes('learned-always-alpha')));
+  runCli(HOME, ['curate'], NOW + 200 * DAY);
+  check('curate: a stale rule goes back to active (audited as reactivate)', store.readState(HOME).items['learned-always-alpha'].status === 'active'
+    && store.readAudit(HOME).some((r) => r.action === 'reactivate' && r.slug === 'learned-always-alpha'));
+
+  const alphaApprove = store.readAudit(HOME).find((r) => r.action === 'approve' && r.suggestion === 'L1');
+  const alphaLater = store.readAudit(HOME).filter((r) => r.slug === 'learned-always-alpha' && r.action === 'reactivate').pop();
+  runCli(HOME, ['rollback', alphaLater.id]);
+  const rb3 = runCli(HOME, ['rollback', alphaApprove.id]);
+  check('rollback approve (rule) -> gone from AGENTS.md', rb3.code === 0 && !fs.readFileSync(agentsMd, 'utf8').includes('learned-always-alpha') && fs.readFileSync(agentsMd, 'utf8').includes('learned-always-beta'), rb3.out);
 
   const pinRow = store.readAudit(HOME).find((r) => r.action === 'pin');
   runCli(HOME, ['rollback', pinRow.id]);
-  check('rollback pin -> unpinned', store.readState(HOME).items['learned-always-gamma'].pinned === false);
+  check('rollback pin -> unpinned', store.readState(HOME).items['learned-sb'].pinned === false);
 
-  review.queueSuggestions(HOME, [rule('Always delta')], NOW, 's');
-  const dismissOut = runCli(HOME, ['dismiss', 'L4']).out;
+  const [delta] = seedRows(HOME, [ruleRow('Always delta')]);
+  const dismissOut = runCli(HOME, ['dismiss', delta.id]).out;
   const dismissId = /audit (A\d+)/.exec(dismissOut)[1];
   runCli(HOME, ['rollback', dismissId]);
-  check('rollback dismiss -> pending again', store.readSuggestions(HOME).find((s) => s.id === 'L4').status === 'pending');
-  const suggestRow = store.readAudit(HOME).find((r) => r.action === 'suggest');
-  check('a suggest row is not rollback-able (dismiss instead)', runCli(HOME, ['rollback', suggestRow.id]).code === 1);
-  check('every rollback is itself audited', store.readAudit(HOME).filter((r) => r.action === 'rollback').length === 5);
+  check('rollback dismiss -> pending again', store.readSuggestions(HOME).find((x) => x.id === delta.id).status === 'pending');
+  const missed = runCli(HOME, ['rollback', 'A99999']);
+  check('an unknown audit row is refused', missed.code === 1);
 
   // Last rule gone -> the section goes too; the rest of AGENTS.md stays.
   for (const slug of Object.keys(store.readState(HOME).items)) {
@@ -426,19 +348,16 @@ function chainSessions(n, daysAgo) {
 
 {
   const HOME = newHome();
-  const rule = (text) => ({ kind: 'rule', text, context: null, scope: 'global', evidence: [] });
-  review.queueSuggestions(HOME, [rule('Always zeta')], NOW, 's');
+  seedRows(HOME, [skillRow('learned-zeta')]);
   runCli(HOME, ['approve', 'L1']);
   runCli(HOME, ['curate'], NOW + 100 * DAY);
-  review.queueSuggestions(HOME, [rule('Always zeta!!')], NOW, 's');
-  check('an approved key stays deduped after its item is archived', !store.readSuggestions(HOME).find((s) => s.id === 'L2'));
-  review.queueSuggestions(HOME, [rule('Always zeta, please')], NOW, 's');
-  runCli(HOME, ['approve', 'L2', '--as', 'Always zeta']);
+  seedRows(HOME, [skillRow('learned-zeta')]);
+  runCli(HOME, ['approve', 'L2']);
   const items = store.readState(HOME).items;
-  check('slug held by an archived item is not reused', items['learned-always-zeta'].status === 'archived' && items['learned-always-zeta-2'] && items['learned-always-zeta-2'].status === 'active', Object.keys(items).join(','));
+  check('slug held by an archived item is not reused', items['learned-zeta'].status === 'archived' && items['learned-zeta-2'] && items['learned-zeta-2'].status === 'active', Object.keys(items).join(','));
   const firstApprove = store.readAudit(HOME).find((r) => r.action === 'approve' && r.suggestion === 'L1');
   const r = runCli(HOME, ['rollback', firstApprove.id]);
-  check('rolling back the old approval leaves the newer item alone', r.code === 1 && fs.existsSync(items['learned-always-zeta-2'].path) && store.readState(HOME).items['learned-always-zeta-2'].status === 'active', r.out);
+  check('rolling back the old approval leaves the newer item alone', r.code === 1 && fs.existsSync(items['learned-zeta-2'].path) && store.readState(HOME).items['learned-zeta-2'].status === 'active', r.out);
 }
 
 // ---------------------------------------------------------------- SessionStart surfacing
@@ -447,7 +366,7 @@ function chainSessions(n, daysAgo) {
   const HOME = newHome();
   const rule = (text) => ({ kind: 'rule', text, context: null, scope: 'global', evidence: [] });
   check('no pending -> session-start prints nothing', runCli(HOME, ['session-start']).out === '');
-  review.queueSuggestions(HOME, [rule('Always one'), rule('Always two'), rule('Always three')], NOW, 's');
+  seedRows(HOME, [rule('Always one'), rule('Always two'), rule('Always three')], NOW, 's');
   const out = runCli(HOME, ['session-start']).out.trim().split('\n');
   check('session-start: at most 2 [Learn] lines', out.length === 2 && out.every((l) => l.startsWith('[Learn] L')), out.join(' | '));
   check('[Learn] line carries approve and dismiss commands', out[0].includes('~/.codex/bin/my-codex-learn approve L1') && out[0].includes('~/.codex/bin/my-codex-learn dismiss L1'));
@@ -480,7 +399,145 @@ function chainSessions(n, daysAgo) {
   check('session-start.sh stays exactly one JSON document with hookEventName', lines.length === 1 && doc && doc.hookSpecificOutput.hookEventName === 'SessionStart' && ctx !== '', r.stdout.slice(0, 300));
   const learnLines = ctx.split('\n').filter((l) => l.startsWith('[Learn]'));
   check('session-start.sh injects <= 2 [Learn] lines, each on its own line', learnLines.length === 2, JSON.stringify(ctx.slice(-400)));
-  check('session-start.sh reviewed the session marked at Stop', store.readSuggestions(HOME2).some((s) => s.text === 'From now on run the tests before you commit.' && s.session === 'prev'));
+  check('session-start.sh reviewed the marked session without queueing a rule', !fs.existsSync(review.markerPath(HOME2, 'prev')) && !store.readSuggestions(HOME2).some((x) => x.session === 'prev'));
+
+  // The same hook mirrors a rule my-claude approved, into learned-rules and AGENTS.md.
+  const HOME3 = newHome();
+  fs.cpSync(path.join(HOME2, '.codex'), path.join(HOME3, '.codex'), { recursive: true });
+  putState(HOME3, [claudeItem('learned-name-temp-files')]);
+  const r3 = cp.spawnSync('bash', [path.join(HOOKS, 'session-start.sh')], { cwd: PROJECT, env: Object.assign({}, env, { HOME: HOME3, USERPROFILE: HOME3 }), encoding: 'utf8', input: '{}' });
+  check('session-start.sh mirrors a shared rule and renders it into AGENTS.md', r3.status === 0 && fs.existsSync(path.join(HOME3, '.codex', 'learned-rules', 'learned-name-temp-files.md'))
+    && fs.readFileSync(path.join(HOME3, '.codex', 'AGENTS.md'), 'utf8').includes('- Name every temp file after its test. (`learned-name-temp-files`)'), r3.stderr);
+}
+
+// ---------------------------------------------------------------- rules shared with my-claude
+
+{
+  const RULES = (home) => path.join(home, '.codex', 'learned-rules');
+  const MD = (home) => path.join(home, '.codex', 'AGENTS.md');
+  const slug = 'learned-name-temp-files';
+
+  const HOME = newHome();
+  putState(HOME, [claudeItem(slug), claudeItem('learned-no-targets', { targets: undefined })]);
+  const s1 = runCli(HOME, ['sync']);
+  const file = path.join(RULES(HOME), `${slug}.md`);
+  const text = fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : '';
+  check('shared: a Claude-approved item is mirrored into learned-rules', s1.code === 0 && text !== '' && /created/.test(s1.out), s1.out);
+  check('shared: the copy carries my-claude\'s provenance and the targets line', text.startsWith('---') && text.includes('\nsource: learning-loop\n') && text.includes(`\n# Learned rule: ${slug}\n`)
+    && text.includes('\ntargets: ["claude","codex"]\n') && text.includes('- Name every temp file after its test.') && text.includes('> tmp files should be named like the test'), text);
+  check('shared: it is in the AGENTS.md section', fs.readFileSync(MD(HOME), 'utf8').includes('- Name every temp file after its test. (`learned-name-temp-files`)'));
+  check('shared: an item without targets keeps today\'s behaviour (not mirrored)', !fs.existsSync(path.join(RULES(HOME), 'learned-no-targets.md')));
+  check('shared: the mirror is audited as sync', store.readAudit(HOME).some((r) => r.action === 'sync' && r.slug === slug && r.harness === 'codex'));
+  const syncAudit = store.readAudit(HOME).find((r) => r.action === 'sync');
+  check('shared: a sync row cannot be rolled back', runCli(HOME, ['rollback', syncAudit.id]).code === 1);
+  const again = runCli(HOME, ['sync']);
+  check('shared: a second sync changes nothing', /in sync/.test(again.out) && store.readAudit(HOME).filter((r) => r.action === 'sync').length === 1, again.out);
+  check('shared: list shows the item as shared', /learned-name-temp-files .*shared \(claude\)/.test(runCli(HOME, ['list']).out));
+
+  // A changed text is repaired, in the file and in AGENTS.md.
+  putState(HOME, [claudeItem(slug, { text: 'Name each temp file after its test.' })]);
+  const s2 = runCli(HOME, ['sync']);
+  check('shared: a changed text is repaired', /repaired/.test(s2.out) && fs.readFileSync(file, 'utf8').includes('- Name each temp file after its test.')
+    && fs.readFileSync(MD(HOME), 'utf8').includes('- Name each temp file after its test.') && !fs.readFileSync(MD(HOME), 'utf8').includes('every temp file'));
+
+  // A stale item stays; an archived one is moved.
+  putState(HOME, [claudeItem(slug, { status: 'stale', text: 'Name each temp file after its test.' })]);
+  runCli(HOME, ['sync']);
+  check('shared: a stale item stays in place and in AGENTS.md', fs.existsSync(file) && fs.readFileSync(MD(HOME), 'utf8').includes(slug));
+  putState(HOME, [claudeItem(slug, { status: 'archived' })]);
+  runCli(HOME, ['sync']);
+  check('shared: an archived item is archived here too and leaves AGENTS.md', !fs.existsSync(file) && !fs.readFileSync(MD(HOME), 'utf8').includes(slug)
+    && fs.readdirSync(store.learningPaths(HOME).archive, { recursive: true }).some((f) => String(f).endsWith(`${slug}.md`)));
+
+  // Rollback on the Claude side removes the item from the state: both copies go.
+  const HOME2 = newHome();
+  putState(HOME2, [claudeItem(slug)]);
+  runCli(HOME2, ['sync']);
+  putState(HOME2, []);
+  const s3 = runCli(HOME2, ['sync']);
+  check('shared: an item gone from the state is archived and leaves AGENTS.md', /archived/.test(s3.out) && !fs.existsSync(path.join(RULES(HOME2), `${slug}.md`)) && !fs.readFileSync(MD(HOME2), 'utf8').includes(store.AGENTS_MARKER), s3.out);
+
+  // A user's file with the same name is never touched, nor rendered.
+  const HOME3 = newHome();
+  const mine = '# My own note\n\n- Keep this exactly.\n';
+  store.writeAtomic(path.join(RULES(HOME3), `${slug}.md`), mine);
+  store.writeAtomic(path.join(RULES(HOME3), 'learned-plain-gone.md'), '---\nsource: learning-loop\n---\n\n# Learned rule: learned-plain-gone\n\n- No targets line.\n');
+  putState(HOME3, [claudeItem(slug)]);
+  runCli(HOME3, ['sync']);
+  check('shared: a user-written file with the same name is left alone', fs.readFileSync(path.join(RULES(HOME3), `${slug}.md`), 'utf8') === mine);
+  check('shared: a user-written file is not rendered into AGENTS.md', !fs.existsSync(MD(HOME3)) || !fs.readFileSync(MD(HOME3), 'utf8').includes('Keep this exactly'));
+  putState(HOME3, []);
+  runCli(HOME3, ['sync']);
+  check('shared: the sweep leaves a file without our targets line or provenance', fs.existsSync(path.join(RULES(HOME3), `${slug}.md`)) && fs.existsSync(path.join(RULES(HOME3), 'learned-plain-gone.md')));
+
+  // An unreadable state file changes nothing.
+  const HOME4 = newHome();
+  putState(HOME4, [claudeItem(slug)]);
+  runCli(HOME4, ['sync']);
+  const snapshot = [path.join(RULES(HOME4), `${slug}.md`), MD(HOME4)].map((f) => fs.readFileSync(f, 'utf8'));
+  fs.writeFileSync(store.learningPaths(HOME4).items, '{ not json');
+  const auditBefore = fs.readFileSync(store.learningPaths(HOME4).audit, 'utf8');
+  for (const cmd of [['sync'], ['sync-agents'], ['session-start'], ['curate']]) runCli(HOME4, cmd);
+  check('shared: an unreadable state file changes nothing', [path.join(RULES(HOME4), `${slug}.md`), MD(HOME4)].every((f, i) => fs.readFileSync(f, 'utf8') === snapshot[i])
+    && fs.readFileSync(store.learningPaths(HOME4).audit, 'utf8') === auditBefore);
+
+  // Codex approval writes the shared fields; a hand edit of its own file survives.
+  const HOME5 = newHome();
+  seedRows(HOME5, [ruleRow('tabs not spaces, please')]);
+  runCli(HOME5, ['approve', 'L1', '--as', 'Indent with tabs.']);
+  const item = store.readState(HOME5).items['learned-indent-with-tabs'];
+  check('codex approval writes the shared fields', item && item.kind === 'rule' && item.harness === 'codex' && JSON.stringify(item.targets) === '["claude","codex"]'
+    && item.text === 'Indent with tabs.' && item.source_text === 'tabs not spaces, please' && !!item.approved_at, JSON.stringify(item));
+  const own = fs.readFileSync(item.path, 'utf8');
+  check('codex approval: the rule file has the shared frontmatter', own.includes('\ntargets: ["claude","codex"]\n') && own.includes('source: learning-loop') && store.ownedRule(item.path, item.slug) === own);
+  const approvedWithoutAs = (seedRows(HOME5, [ruleRow('Quote me as written')]), runCli(HOME5, ['approve', 'L2']), store.readState(HOME5).items['learned-quote-me-as-written']);
+  check('codex approval without --as: text is the original sentence', approvedWithoutAs && approvedWithoutAs.text === 'Quote me as written' && approvedWithoutAs.source_text === 'Quote me as written');
+  fs.writeFileSync(item.path, own.replace('- Indent with tabs.', '- Indent with tabs, always.'));
+  runCli(HOME5, ['sync']);
+  check('codex-approved rule: a hand edit survives sync', fs.readFileSync(item.path, 'utf8').includes('- Indent with tabs, always.'));
+  check('codex-approved rule: the edit is what AGENTS.md renders', fs.readFileSync(MD(HOME5), 'utf8').includes('- Indent with tabs, always. (`learned-indent-with-tabs`)'));
+  const rollbackOwn = runCli(HOME5, ['rollback', store.readAudit(HOME5).find((r) => r.action === 'approve' && r.slug === item.slug).id]);
+  check('rollback on the Codex side archives the file and drops it from AGENTS.md', rollbackOwn.code === 0 && !fs.existsSync(item.path) && !fs.readFileSync(MD(HOME5), 'utf8').includes('indent-with-tabs'), rollbackOwn.out);
+
+  // The cap counts a shared item once.
+  const HOME6 = newHome();
+  const capItems = [];
+  for (let i = 0; i < 19; i++) {
+    const f = path.join(RULES(HOME6), `learned-r${i}.md`);
+    store.writeAtomic(f, '# r\n\n- Rule r\n');
+    capItems.push({ slug: `learned-r${i}`, kind: 'rule', status: 'active', path: f, approved_at: new Date(NOW).toISOString(), harness: 'codex' });
+  }
+  capItems.push(claudeItem(slug));
+  putState(HOME6, capItems);
+  runCli(HOME6, ['sync']);
+  check('cap: a shared item counts once (19 own + 1 shared = 20/20)', /20\/20 live/.test(runCli(HOME6, ['list']).out));
+  seedRows(HOME6, [ruleRow('Always one more')]);
+  check('cap: the 21st live item is refused', runCli(HOME6, ['approve', 'L1']).code === 1);
+  const withoutShared = store.readState(HOME6);
+  delete withoutShared.items[slug];
+  store.writeState(HOME6, withoutShared);
+  check('cap: with the shared item gone there is room again', runCli(HOME6, ['approve', 'L1']).code === 0);
+}
+
+// ---------------------------------------------------------------- interop with the state file my-claude writes (checked-in fixture)
+
+{
+  const HOME = newHome();
+  store.writeAtomic(store.learningPaths(HOME).items, fs.readFileSync(path.join(__dirname, 'fixtures', 'learning-items-claude.json'), 'utf8'));
+  const r = runCli(HOME, ['sync']);
+  const rules = path.join(HOME, '.codex', 'learned-rules');
+  const names = fs.existsSync(rules) ? fs.readdirSync(rules).sort() : [];
+  check('interop: active and stale shared rules are mirrored, archived and unshared ones are not', names.join(',') === 'learned-name-temp-files.md,learned-stale-example-rule.md', `${names.join(',')} ${r.out}`);
+  const text = fs.readFileSync(path.join(rules, 'learned-name-temp-files.md'), 'utf8');
+  check('interop: the mirrored file has the contract frontmatter, heading, text and quote', text.startsWith('---\n') && text.includes('\nsource: learning-loop\n') && text.includes('\n# Learned rule: learned-name-temp-files\n')
+    && text.includes('\ntargets: ["claude","codex"]\n') && text.includes('\ndate: 2026-05-02\n') && text.includes('\n- Name every temp file after the test that creates it.\n') && text.includes('\n> temp files should carry the name of their test\n'), text);
+  const md = fs.readFileSync(path.join(HOME, '.codex', 'AGENTS.md'), 'utf8');
+  check('interop: AGENTS.md renders both live rules in approval order, none of the others', md.indexOf('learned-stale-example-rule') < md.indexOf('learned-name-temp-files') && !md.includes('archived-example') && !md.includes('claude-only'), md);
+  const before = fs.readFileSync(store.learningPaths(HOME).items, 'utf8');
+  runCli(HOME, ['curate'], NOW);
+  const after = store.readState(HOME);
+  check('interop: curate reactivates the stale rule and archives nothing', after.items['learned-stale-example-rule'].status === 'active' && after.items['learned-name-temp-files'].status === 'active' && after.items['learned-archived-example-rule'].status === 'archived' && before.length > 0);
+  check('interop: the other harness\'s fields survive our writes', after.items['learned-name-temp-files'].text === 'Name every temp file after the test that creates it.' && after.items['learned-name-temp-files'].harness === 'claude' && JSON.stringify(after.items['learned-name-temp-files'].targets) === '["claude","codex"]');
 }
 
 // ---------------------------------------------------------------- CLI entry + hook registration

@@ -968,7 +968,8 @@ test ! -e "$TEST_HOME/.codex/skills/backend-patterns"
 test ! -L "$retired_autoplan"
 test ! -e "$retired_autoplan"
 test "$(cat "$TEST_HOME/.codex/skills/python-patterns/SKILL.md")" = "$(printf -- '---\nname: python-patterns\n---\nmine')"
-grep -qF 'Retired skill removed: backend-patterns' "$TMP_ROOT/reinstall.out"
+# backend-patterns is in the manifest, so remove_manifest_paths deletes it first
+# and prints no retirement notice; only the unmanifested autoplan link gets one.
 grep -qF 'Retired skill removed: autoplan' "$TMP_ROOT/reinstall.out"
 ! grep -qF 'Retired skill removed: python-patterns' "$TMP_ROOT/reinstall.out"
 ! grep -qF 'skills/python-patterns' "$TEST_HOME/.codex/.my-codex-manifest.txt"

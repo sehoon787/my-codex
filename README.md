@@ -9,13 +9,13 @@
 # my-codex
 
 ![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)
-![Agents](https://img.shields.io/badge/agents-19_core_%2B_17_opt--in-blue)
-![Skills](https://img.shields.io/badge/skills-30_default_%2F_110_installed-purple)
+![Agents](https://img.shields.io/badge/agents-20_core_%2B_17_opt--in-blue)
+![Skills](https://img.shields.io/badge/skills-29_default_%2F_53_installed-purple)
 ![MCP](https://img.shields.io/badge/MCP-5-green)
 ![Auto Sync](https://img.shields.io/badge/upstream_sync-every_3_days-brightgreen)
 
 **All-in-one agent harness for Codex CLI.**
-**One installer, 19 core agents ready.**
+**One installer, 20 core agents ready.**
 
 Boss discovers every agent, skill, and MCP tool at runtime,<br>
 then routes your task to the right specialist through `spawn_agent`. No config files. No boilerplate.
@@ -44,7 +44,7 @@ rm -rf /tmp/my-codex
 
 The default install exposes a lean skill set on purpose: Codex truncates skill
 descriptions once its skills budget is hit, so the default `core` profile shows
-Codex 30 of the 110 installed skill entries and keeps the rest one flag away:
+Codex 29 of the 53 installed skill entries and keeps the rest one flag away:
 
 ```bash
 bash install.sh --skills=web          # add the 18-skill web/UI lane
@@ -80,9 +80,9 @@ Every project my-codex builds on, what it contributes, and exactly how it arrive
 
 | # | Project | What my-codex takes from it | How it arrives |
 |---|---------|-----------------------------|----------------|
-| 1 | <img src="https://github.com/affaan-m.png?size=32" width="20" height="20" align="center"/> **[everything-claude-code](https://github.com/affaan-m/everything-claude-code)** — affaan-m | 61 allowlisted skills: stack patterns (TypeScript, React, Python/Django/FastAPI, Spring Boot/Kotlin, SQL/Redis/Prisma, Docker/Kubernetes), AI and agent engineering, and generic codebase tooling such as onboarding, code tours, and ADRs. Claude Code-specific content is stripped, and an 18-skill web/UI lane stays out of the default install. | submodule `upstream/ecc`; `install.sh` copies only the names allowlisted in `scripts/skill-allowlists.sh` |
-| 2 | <img src="https://github.com/garrytan.png?size=32" width="20" height="20" align="center"/> **[gstack](https://github.com/garrytan/gstack)** — garrytan | 29 sprint-process skill entries — browser QA (`qa`), scope-drift code review (`review`), and the full plan → review → ship workflow — plus a compiled Playwright browser daemon. | submodule `upstream/gstack`, vendored to `~/.codex/vendor/gstack` where its own `./setup --host codex` runs under bun and creates 26 of the 28 symlinks under `~/.codex/skills/` (the 25 allowlisted names plus `gstack-upgrade`) alongside the `gstack` root router directory; `install.sh` itself links the other two, `codex` and `hackernews-frontpage`; the 7 ECC skills it supersedes (`benchmark`, `canary-watch`, `safety-guard`, `browser-qa`, `verification-loop`, `security-review`, `design-system`) are removed so only the gstack version stays routable |
-| 3 | <img src="https://github.com/Yeachan-Heo.png?size=32" width="20" height="20" align="center"/> **[oh-my-codex](https://github.com/Yeachan-Heo/oh-my-codex)** — Yeachan Heo | 7 allowlisted worker agents: `executor`, `planner`, `architect`, `test-engineer`, `security-reviewer`, `code-reviewer`, `debugger`. Its remaining prompts and its skills duplicate agents this repo already ships, so they are deliberately not installed. | submodule `upstream/omx`; `scripts/md-to-toml.sh` converts the allowlisted prompts from Markdown into `~/.codex/agents/*.toml` |
+| 1 | <img src="https://github.com/affaan-m.png?size=32" width="20" height="20" align="center"/> **[everything-claude-code](https://github.com/affaan-m/everything-claude-code)** — affaan-m | 14 allowlisted skills: coding standards, API design, ADRs, codebase onboarding and code tours, documentation lookup, deep research and search, prompt optimization, security scan, regression testing, click-path audit, hexagonal architecture, and context budgeting. Claude Code-specific content is stripped, and an 18-skill web/UI lane stays out of the default install. | submodule `upstream/ecc`; `install.sh` copies only the names allowlisted in `scripts/skill-allowlists.sh` |
+| 2 | <img src="https://github.com/garrytan.png?size=32" width="20" height="20" align="center"/> **[gstack](https://github.com/garrytan/gstack)** — garrytan | 19 sprint-process skill entries — browser QA (`qa`), scope-drift code review (`review`), and the full plan → review → ship workflow — plus a compiled Playwright browser daemon. | submodule `upstream/gstack`, vendored to `~/.codex/vendor/gstack` where its own `./setup --host codex` runs under bun and creates 16 of the 18 symlinks under `~/.codex/skills/` (the 15 allowlisted names plus `gstack-upgrade`) alongside the `gstack` root router directory; `install.sh` itself links the other two, `codex` and `hackernews-frontpage`; the 7 ECC skills it supersedes (`benchmark`, `canary-watch`, `safety-guard`, `browser-qa`, `verification-loop`, `security-review`, `design-system`) are removed so only the gstack version stays routable |
+| 3 | <img src="https://github.com/Yeachan-Heo.png?size=32" width="20" height="20" align="center"/> **[oh-my-codex](https://github.com/Yeachan-Heo/oh-my-codex)** — Yeachan Heo | 8 allowlisted worker agents: `executor`, `planner`, `architect`, `test-engineer`, `security-reviewer`, `code-reviewer`, `debugger`, `designer`. Its remaining prompts and its skills duplicate agents this repo already ships, so they are deliberately not installed. | submodule `upstream/omx`; `scripts/md-to-toml.sh` converts the allowlisted prompts from Markdown into `~/.codex/agents/*.toml` |
 | 4 | <img src="https://github.com/obra.png?size=32" width="20" height="20" align="center"/> **[superpowers](https://github.com/obra/superpowers)** — Jesse Vincent | 14 development-process skills: brainstorming, systematic debugging, test-driven development, plan writing and execution, worktree handling, and code-review etiquette. No agent is taken from it — its single `code-reviewer` prompt overlaps the oh-my-codex one. | submodule `upstream/superpowers`; all 15 skill directories install except `dispatching-parallel-agents`, which duplicates the Boss delegation path this repo already owns |
 | 5 | <img src="https://github.com/tt-a1i.png?size=32" width="20" height="20" align="center"/> **[archify](https://github.com/tt-a1i/archify)** — tt-a1i | 1 diagram skill that turns architecture, workflow, sequence, data-flow, and lifecycle descriptions into one self-contained HTML file with inline SVG, a dark/light toggle, and PNG/JPEG/WebP/SVG export. | submodule `upstream/archify`, pinned to tag `v3.3.4` so the sync job leaves it alone; only the repo's top-level `archify/` directory is copied to `~/.codex/skills/archify`, so no `npx skills add` runs at install time |
 | 6 | <img src="https://github.com/VoltAgent.png?size=32" width="20" height="20" align="center"/> **[awesome-codex-subagents](https://github.com/VoltAgent/awesome-codex-subagents)** — VoltAgent | 17 Codex-native TOML agents, shipped as the two opt-in packs `data-ai` (13) and `llmops` (4). Neither pack is enabled by a fresh install. | vendored (MIT) into `codex-agents/packs/` and installed to `~/.codex/agent-packs/`; submodule removed 2026-07-27. Enable with `~/.codex/bin/my-codex-packs enable data-ai` or `install.sh --profile dev` |
@@ -187,7 +187,7 @@ Boss cascades every request through a priority chain until the best match is fou
 |-----------|-------|----------|
 | Top-level orchestration | `gpt-6.2-sol` (xhigh) | Boss, and the main session by default |
 | Deep analysis, architecture, review | `gpt-6.3-astra` | Oracle, Prometheus, Sisyphus, Hephaestus, Atlas, Metis, Momus, Tracer, Academic-English-Editor, architect, planner, code-reviewer, security-reviewer |
-| Standard implementation | `gpt-6.2-sol` | Librarian, Multimodal-Looker, executor, test-engineer, debugger, and 15 of the 17 pack agents |
+| Standard implementation | `gpt-6.2-sol` | Librarian, Multimodal-Looker, executor, test-engineer, debugger, designer, and 15 of the 17 pack agents |
 | Quick lookup, light analysis | `gpt-6-luna` | data-analyst, prompt-regression-tester |
 
 The main session default is written as the top-level `model` in `~/.codex/config.toml` only when none is set; an existing value is kept. Oracle, Metis, and Momus form Boss's read-only **Advisor Group** on `gpt-6.3-astra`: Oracle for architecture trade-offs and unresolved root causes, Metis for ambiguous requests, Momus before a plan is executed. If an advisor hits a usage limit, Boss retries it once on `gpt-6.2-sol` and says so.
@@ -196,13 +196,13 @@ The three tier IDs live in a single file, `scripts/model-tiers.sh`; `scripts/md-
 
 ### Effort Tiers
 
-Model choice sets *which* brain runs a task; the `model_reasoning_effort` field next to `model` in the same TOML sets *how hard* it thinks. Boss, academic-english-editor and the ten OMO agents declare it in the committed files under `codex-agents/`, the seven oh-my-codex workers receive theirs from the role table in `scripts/md-to-toml.sh` at conversion time, and each pack agent carries its own:
+Model choice sets *which* brain runs a task; the `model_reasoning_effort` field next to `model` in the same TOML sets *how hard* it thinks. Boss, academic-english-editor and the ten OMO agents declare it in the committed files under `codex-agents/`, the eight oh-my-codex workers receive theirs from the role table in `scripts/md-to-toml.sh` at conversion time, and each pack agent carries its own:
 
 | Effort | Agents |
 |--------|--------|
 | `xhigh` | Boss, Oracle, Prometheus, Academic-English-Editor, architect |
 | `high` | Sisyphus, Hephaestus, Atlas, Metis, Momus, Tracer, planner, code-reviewer, security-reviewer, and 15 of the 17 pack agents |
-| `medium` | Librarian, Multimodal-Looker, executor, test-engineer, debugger, data-analyst, prompt-regression-tester |
+| `medium` | Librarian, Multimodal-Looker, executor, test-engineer, debugger, designer, data-analyst, prompt-regression-tester |
 
 ### 3-Phase Sprint Workflow
 
@@ -234,10 +234,10 @@ It fires only at the very end of the request — never on a turn that launches o
 
 | Category | Count | Source |
 |----------|------:|--------|
-| **Core agents** (always loaded) | 19 | Core 2 + OMO 10 + OMX 7 |
+| **Core agents** (always loaded) | 20 | Core 2 + OMO 10 + OMX 8 |
 | **Agent packs** (opt-in, none enabled by default) | 17 | 2 vendored categories: data-ai 13 + llmops 4 |
-| **Skills exposed** (default `core` profile) | 30 | The always-on set; every other entry is one lane flag away |
-| **Skills installed** (entries under `~/.codex/skills/`) | 110 | ECC 61 · gstack 29 · Superpowers 14 · Core 5 · archify 1 |
+| **Skills exposed** (default `core` profile) | 29 | The always-on set; every other entry is one lane flag away |
+| **Skills installed** (entries under `~/.codex/skills/`) | 53 | ECC 14 · gstack 19 · Superpowers 14 · Core 5 · archify 1 |
 | **MCP Servers** | 5 | Context7, Exa, grep.app, Serena, Headroom |
 | **config.toml** | 1 | my-codex |
 | **AGENTS.md** | 1 | my-codex |
@@ -273,7 +273,7 @@ Every agent and skill above is allowlisted in [`scripts/skill-allowlists.sh`](./
 </details>
 
 <details>
-<summary><strong>OMX Agents — Specialist workers (7)</strong></summary>
+<summary><strong>OMX Agents — Specialist workers (8)</strong></summary>
 
 | Agent | Sandbox | Role | Source |
 |-------|---------|------|--------|
@@ -284,6 +284,7 @@ Every agent and skill above is allowlisted in [`scripts/skill-allowlists.sh`](./
 | security-reviewer | read-only | Security analysis | oh-my-codex |
 | code-reviewer | read-only | Focused code review | oh-my-codex |
 | debugger | workspace-write | Root cause analysis | oh-my-codex |
+| designer | workspace-write | UI/UX design and implementation | oh-my-codex |
 
 </details>
 
@@ -300,17 +301,17 @@ Installed to `~/.codex/agent-packs/` and disabled until you opt in — see [Agen
 </details>
 
 <details>
-<summary><strong>Skills — 30 exposed by default, 110 installed from 5 sources</strong></summary>
+<summary><strong>Skills — 29 exposed by default, 53 installed from 5 sources</strong></summary>
 
 | Source | Installed | Key Skills |
 |--------|----------:|------------|
-| everything-claude-code | 61 | coding-standards, python-testing, api-design, deep-research |
-| gstack | 29 | /qa, /review, /gstack-ship, /office-hours |
+| everything-claude-code | 14 | coding-standards, api-design, deep-research, security-scan |
+| gstack | 19 | /qa, /review, /gstack-ship, /canary |
 | superpowers | 14 | brainstorming, systematic-debugging, TDD, writing-plans |
 | [my-codex Core](https://github.com/sehoon787/my-codex) | 5 | boss-advanced, boss-briefing, briefing-vault, gstack-sprint, academic-english-polish |
 | archify | 1 | archify (architecture / workflow / sequence / data-flow / lifecycle diagrams) |
 
-The gstack entries are the `gstack` root router directory and 28 symlinks. 26 of them point into `~/.codex/vendor/gstack/.agents/skills/` and are created by gstack’s own `./setup`: all 25 names in `GSTACK_SKILL_ALLOWLIST` and `gstack-upgrade`, which it always installs. `install.sh` itself links the other two, `codex` (to `~/.codex/vendor/gstack/codex`) and `hackernews-frontpage` (to `~/.codex/vendor/gstack/browser-skills/hackernews-frontpage`); setup never references either. All 28 are in the managed catalog, so none of them is link-only — each can be exposed by `core` or by a lane. Of the 110 entries, 82 are real directories and 28 are those symlinks; `find ~/.codex/skills -name SKILL.md | wc -l` reports 85 because `find` does not follow them without `-L`. Skill files stay installed no matter which profile is active — exposure is what changes. See [Skill Profiles and Lanes](#skill-profiles-and-lanes).
+The gstack entries are the `gstack` root router directory and 18 symlinks. 16 of them point into `~/.codex/vendor/gstack/.agents/skills/` and are created by gstack’s own `./setup`: all 15 names in `GSTACK_SKILL_ALLOWLIST` and `gstack-upgrade`, which it always installs. `install.sh` itself links the other two, `codex` (to `~/.codex/vendor/gstack/codex`) and `hackernews-frontpage` (to `~/.codex/vendor/gstack/browser-skills/hackernews-frontpage`); setup never references either. All 18 are in the managed catalog, so none of them is link-only — each can be exposed by `core` or by a lane. Of the 53 entries, 35 are real directories and 18 are those symlinks; `find ~/.codex/skills -name SKILL.md | wc -l` reports 38 because `find` does not follow them without `-L`. Skill files stay installed no matter which profile is active — exposure is what changes. See [Skill Profiles and Lanes](#skill-profiles-and-lanes).
 
 </details>
 
@@ -482,7 +483,7 @@ Features built specifically for this project, beyond what upstream sources provi
 | **3-Phase Sprint** | Design (interactive) → Execute (autonomous via executing-plans) → Review (interactive vs the plan) |
 | **Agent Tier Priority** | core > omo > omx > opt-in packs. Pack agents are skipped if their name collides with an already-installed agent. Most specialized agent wins. |
 | **Cost Optimization** | Three model tiers from one source file (`scripts/model-tiers.sh`), applied to all 35 agents the installer ships |
-| **Skill Exposure Profiles** | A managed catalog of 210 entries with a 30-skill default, 13 optional lanes, snapshots, and rollback — so the skills budget is spent on what the session needs |
+| **Skill Exposure Profiles** | A managed catalog of 153 entries with a 29-skill default, 11 optional lanes, snapshots, and rollback — so the skills budget is spent on what the session needs |
 | **Briefing Signals** | Wrapper/session logging feeds `.briefing/agents/agent-log.jsonl`, daily summaries, and routing/profile hints |
 | **Smart Packs** | Project-type detection recommends relevant agent packs at session start |
 | **Agent Pack System** | On-demand domain specialist activation via `--profile` and `my-codex-packs` helper |
@@ -511,19 +512,17 @@ Re-running the same command refreshes to the latest `main` build, replaces only 
 
 ### Skill Profiles and Lanes
 
-my-claude installs one fixed allowlist; my-codex installs 110 skill entries and then controls how many of them Codex actually sees. Codex truncates skill descriptions once its skills budget is hit, so an unfocused catalog makes every description less useful. `core` — the default on a fresh install with all bundled skill sources selected — exposes 30 skills, and each lane is added on top of it:
+my-claude installs one fixed allowlist; my-codex installs 53 skill entries and then controls how many of them Codex actually sees. Codex truncates skill descriptions once its skills budget is hit, so an unfocused catalog makes every description less useful. `core` — the default on a fresh install with all bundled skill sources selected — exposes 29 skills, and each lane is added on top of it:
 
 | Profile / lane | What it adds | Count | How to enable |
 |----------------|--------------|------:|---------------|
-| `core` | The always-on set: my-codex core skills, the superpowers dev-process lane, the gstack ship/QA/review routers, and the ECC standards | 30 | default; `--skill-profile=core` to return to it |
+| `core` | The always-on set: my-codex core skills, the superpowers dev-process lane, the gstack ship/QA/review routers, and the ECC standards | 29 | default; `--skill-profile=core` to return to it |
 | `legacy` | Pre-migration exposure; chosen automatically when `--skip-ecc`, `--skip-gstack`, `--skip-superpowers`, or `--skip-archify` omits a core source without an explicit profile | varies | `--skill-profile=legacy` |
-| `full` | Every lane at once — all 110 installed entries; the catalog names 210, and the ones not installed yet materialize on demand. Can exceed the context budget | 110 | `--skill-profile=full` or `--full-skills` |
-| `workflow-advanced` | Advanced planning, repository operations, and worktree workflows | 13 | `--skills=workflow-advanced` |
-| `qa-operations` | QA, browser checks, release, deployment, and operational safety | 20 | `--skills=qa-operations` |
-| `ai-engineering` | Agent systems, evaluation, prompts, retrieval, and MCP | 18 | `--skills=ai-engineering` |
-| `backend-data` | Backend architecture, databases, caching, containers, and APIs | 13 | `--skills=backend-data` |
-| `python` | Python, Django, and FastAPI implementation and testing | 9 | `--skills=python` |
-| `jvm` | Java, Kotlin, JPA, and Spring implementation and testing | 11 | `--skills=jvm` |
+| `full` | Every lane at once — all 53 installed entries; the catalog names 153, and the ones not installed yet materialize on demand. Can exceed the context budget | 53 | `--skill-profile=full` or `--full-skills` |
+| `workflow-advanced` | Advanced planning, repository operations, and worktree workflows | 5 | `--skills=workflow-advanced` |
+| `qa-operations` | QA, browser checks, release, deployment, and operational safety | 14 | `--skills=qa-operations` |
+| `ai-engineering` | Agent systems, evaluation, prompts, retrieval, and MCP | 7 | `--skills=ai-engineering` |
+| `backend-data` | Backend architecture, databases, caching, containers, and APIs | 2 | `--skills=backend-data` |
 | `web` | Web frameworks, accessibility, performance, and end-to-end testing | 18 | `--skills=web` |
 | `mobile` | Android, Flutter, Swift, and SwiftUI engineering | 9 | `--skills=mobile` |
 | `other-languages` | C++, Go, Laravel, Perl, and Rust engineering | 13 | `--skills=other-languages` |
@@ -540,10 +539,10 @@ After install, manage exposure with the `my-codex-skills` CLI:
 my-codex-skills list                     # every catalog entry and its lane
 my-codex-skills status                   # active profile and enabled lanes
 my-codex-skills doctor                   # report catalog/state drift
-my-codex-skills enable python web        # add lanes
+my-codex-skills enable ai-engineering web        # add lanes
 my-codex-skills disable web              # drop a lane
 my-codex-skills set-profile core         # core | legacy | full
-my-codex-skills source benchmark gstack  # pick a source when two provide the same name
+my-codex-skills source review gstack  # pick a source when two provide the same name
 my-codex-skills restore latest           # roll back to a snapshot
 ```
 

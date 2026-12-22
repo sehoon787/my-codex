@@ -118,7 +118,7 @@ The default `core` profile keeps the active skill catalog within its context bud
 | Knowledge gap — new codebase, unfamiliar library | `codebase-onboarding`, `documentation-lookup` |
 | Strategic decision — architecture tradeoffs | `architecture-decision-records`, `oracle` agent |
 | End-to-end feature implementation | `gstack-sprint` |
-| Project kickoff/initial planning | gstack `/office-hours`, `prometheus` agent |
+| Project kickoff/initial planning | `brainstorming`, then `metis` or `prometheus` |
 
 Propose a counter-proposal at most once per request; if the user declines, proceed with direct execution.
 
@@ -168,6 +168,7 @@ Use `spawn_agent` with `agent_type` to delegate work. Tier priority when several
 | code-reviewer | omx | Code review | After writing code |
 | security-reviewer | omx | Security analysis | Before commits |
 | test-engineer | omx | Test strategy | Test creation, coverage |
+| designer | omx | UI/UX design and implementation | Interface design, visual direction, front-end components |
 
 Agent packs (data-ai, llmops) are installed but inactive by default — enable the smallest matching pack with `~/.codex/bin/my-codex-packs enable <pack>` before delegating to one.
 

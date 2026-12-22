@@ -64,6 +64,7 @@ function loadCatalog(layout) {
   const catalog = readJson(layout.catalog, null);
   if (!catalog || catalog.version !== 1 || !Array.isArray(catalog.core) || !Array.isArray(catalog.preserve) ||
       !catalog.lanes || typeof catalog.lanes !== "object" ||
+      (catalog.retiredLanes !== undefined && (!Array.isArray(catalog.retiredLanes) || catalog.retiredLanes.some((name) => typeof name !== "string"))) ||
       Object.values(catalog.lanes).some((skills) => !Array.isArray(skills) || skills.some((name) => typeof name !== "string"))) {
     throw new Error(`invalid catalog: ${layout.catalog}`);
   }
@@ -86,6 +87,13 @@ function validateState(state, file) {
     throw new Error(`invalid skill catalog state: ${file}`);
   }
   return state;
+}
+
+// A lane the catalog retired is dropped from a saved state instead of failing it,
+// so a user who enabled it before the trim can still run every command.
+function withoutRetiredLanes(catalog, state) {
+  const retired = new Set(catalog.retiredLanes || []);
+  return { ...state, enabledLanes: state.enabledLanes.filter((lane) => !retired.has(lane)) };
 }
 
 function loadState(layout) {
@@ -506,7 +514,7 @@ function restore(layout, catalog, id, options) {
   if (saved.version === 1 && layout.configHome !== layout.codex) {
     throw new Error("version 1 snapshots can only restore the default ~/.codex/config.toml target");
   }
-  const savedState = validateState(saved.state || defaultState(), chosen);
+  const savedState = withoutRetiredLanes(catalog, validateState(saved.state || defaultState(), chosen));
   validateLanes(catalog, savedState.enabledLanes);
   const current = fs.existsSync(layout.config) ? fs.readFileSync(layout.config, "utf8") : "";
   const currentParts = splitManagedBlock(current);
@@ -561,7 +569,7 @@ function main() {
   if (!command || command === "help" || command === "--help") return process.stdout.write(help());
   const layout = resolveLayout(options);
   const catalog = loadCatalog(layout);
-  const state = loadState(layout);
+  const state = withoutRetiredLanes(catalog, loadState(layout));
   validateLanes(catalog, state.enabledLanes);
   if (command === "list") {
     const rows = Object.entries(catalog.lanes).map(([lane, skills]) => ({ lane, skills: skills.length, enabled: state.profile === "full" || state.enabledLanes.includes(lane) }));

@@ -450,7 +450,10 @@ SKILL_LANES_FILE=""
 SKILL_LANES=""
 SKILL_LANES_OVERRIDE=""
 SKILL_LANES_SOURCE="default"
-KNOWN_SKILL_LANES="workflow-advanced qa-operations ai-engineering backend-data python jvm web mobile other-languages research-content media-documents business-domains alternative-workflows"
+# Lanes the catalog retired (scripts/skill-catalog.json retiredLanes). A saved
+# choice naming one is dropped with a notice instead of failing the install.
+RETIRED_SKILL_LANES="python jvm"
+KNOWN_SKILL_LANES="workflow-advanced qa-operations ai-engineering backend-data web mobile other-languages research-content media-documents business-domains alternative-workflows"
 SKILL_PROFILE_OVERRIDE=""
 
 # ── Argument parsing ──
@@ -512,7 +515,7 @@ Options:
   --with-packs=<packs>  Comma-separated list of agent packs to symlink into ~/.codex/agents/
   --skills=<lanes>      Optional skill lanes to install on top of the default set.
                         Known lanes: workflow-advanced, qa-operations, ai-engineering,
-                        backend-data, python, jvm, web, mobile, other-languages,
+                        backend-data, web, mobile, other-languages,
                         research-content, media-documents, business-domains, and
                         alternative-workflows. Also settable via MY_CODEX_SKILLS.
                         The choice persists in ~/.codex/enabled-skill-lanes.txt.
@@ -841,6 +844,9 @@ normalize_skill_lanes() {
       full|all) lane="$KNOWN_SKILL_LANES" ;;
     esac
     for one in $lane; do
+      case " $RETIRED_SKILL_LANES " in
+        *" $one "*) echo "  NOTE: skill lane '$one' was retired and is ignored" >&2; continue ;;
+      esac
       case " $KNOWN_SKILL_LANES " in
         *" $one "*) ;;
         *) echo "ERROR: unknown skill lane: $one (known: $KNOWN_SKILL_LANES)" >&2; return 1 ;;
@@ -958,6 +964,54 @@ remove_manifest_paths() {
     | while IFS= read -r rel_dir; do
         rmdir "$CODEX_ROOT/$rel_dir" 2>/dev/null || true
       done
+}
+
+# Delete installed copies of the skills named in $RETIRED_ECC_SKILLS and
+# $RETIRED_GSTACK_SKILLS (scripts/skill-allowlists.sh), the second also under
+# setup's gstack-<name> alias. A copy goes only when it is provably ours:
+#   1. the previous manifest ($1) lists skills/<name>, or
+#   2. it is a symlink that resolves into $CODEX_ROOT/vendor/gstack.
+# Anything else with a retired name (a directory or link the user made) stays.
+remove_retired_skills() {
+  local manifest="${1:-}"
+  local skills_dir="$CODEX_ROOT/skills"
+  local gstack_root gstack_real name candidate target link_dest link_parent owned
+  [ -d "$skills_dir" ] || return 0
+  gstack_root="$CODEX_ROOT/vendor/gstack"
+  gstack_real="$(cd "$gstack_root" 2>/dev/null && pwd -P || true)"
+
+  # shellcheck disable=SC2086  # deliberate re-split of newline lists
+  for name in $RETIRED_ECC_SKILLS $RETIRED_GSTACK_SKILLS $(printf 'gstack-%s ' $RETIRED_GSTACK_SKILLS); do
+    case "$name" in ""|.|..|*/*) continue ;; esac
+    candidate="skills/$name"
+    target="$skills_dir/$name"
+    [ -e "$target" ] || [ -L "$target" ] || continue
+    owned=0
+    if [ -n "$manifest" ] && [ -f "$manifest" ] && grep -qxF "$candidate" "$manifest"; then
+      owned=1
+    elif [ -L "$target" ]; then
+      link_dest="$(readlink "$target" 2>/dev/null || true)"
+      case "$link_dest" in /*) ;; *) link_dest="$skills_dir/$link_dest" ;; esac
+      link_parent="$(cd "$(dirname "$link_dest")" 2>/dev/null && pwd -P || true)"
+      if [ -n "$gstack_real" ] && [ -n "$link_parent" ]; then
+        case "$link_parent/" in "$gstack_real"/*) owned=1 ;; esac
+      elif [ -z "$link_parent" ]; then
+        # The link dangles because its parent is gone; fall back to the text,
+        # which must not climb out of vendor/gstack.
+        case "$link_dest" in
+          *"/../"*) ;;
+          "$gstack_root"/*) owned=1 ;;
+        esac
+      fi
+    fi
+    [ "$owned" = "1" ] || continue
+    if [ -L "$target" ]; then
+      rm -f "$target"
+    else
+      rm -rf "${target:?}"
+    fi
+    echo "  Retired skill removed: $name"
+  done
 }
 
 copy_toml_dir() {
@@ -1226,8 +1280,6 @@ fix_windows_gstack_skill_aliases() {
     *) return 0 ;;
   esac
 
-  install_skill_copy "$gstack_root/benchmark" "benchmark"
-
   # connect-chrome aliased gstack's open-gstack-browser, which is no longer
   # surfaced at depth 1 ($GSTACK_SKILL_ALLOWLIST). Clear stale copies left by
   # pre-allowlist installs; the skill stays reachable inside $gstack_root.
@@ -1409,7 +1461,7 @@ CATALOG_SKILL_NAMES="$(catalog_skill_names)"
 
 echo "=== my-codex installer ==="
 echo ""
-echo "Install footprint: 19 core agents + 17 opt-in AI agents (2 packs), curated skill catalog from 4 upstream sources"
+echo "Install footprint: 20 core agents + 17 opt-in AI agents (2 packs), curated skill catalog from 4 upstream sources"
 if [ -n "$SKILL_LANES" ]; then
   echo "Optional skill lanes: ${SKILL_LANES} (+18 with web)"
 fi
@@ -1452,6 +1504,7 @@ if [ -f "$MANIFEST_FILE" ]; then
 else
   echo "  No previous manifest found — skipping stale-file cleanup (safe default for first-time or pre-manifest legacy installs)"
 fi
+remove_retired_skills "$MANIFEST_FILE"
 echo "  Previous my-codex-managed files cleaned"
 
 echo "[1/7] Installing Codex agents..."

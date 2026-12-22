@@ -37,8 +37,7 @@
       "priority": 85,
       "members": [
         { "name": "momus", "kind": "agent", "advisor": true },
-        { "name": "plan-eng-review", "kind": "skill" },
-        { "name": "autoplan", "kind": "skill" }
+        { "name": "plan-eng-review", "kind": "skill" }
       ],
       "description_keywords": ["plan review", "work plan", "executab", "blocking issue", "rollout"],
       "prompt_keywords": [
@@ -53,7 +52,6 @@
       "members": [
         { "name": "metis", "kind": "agent", "advisor": true },
         { "name": "brainstorming", "kind": "skill" },
-        { "name": "office-hours", "kind": "skill" },
         { "name": "prometheus", "kind": "agent" }
       ],
       "description_keywords": ["ambigu", "clarif", "requirement", "intent classification", "brainstorm"],

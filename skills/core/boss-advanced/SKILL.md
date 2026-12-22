@@ -13,9 +13,9 @@ Boss discovers capabilities at runtime. This is the ownership map for resolving 
 | Lane | Owner | Contents |
 |------|-------|----------|
 | Core orchestration | this repo (`skills/core/`) | boss-advanced, boss-briefing, briefing-vault, gstack-sprint, academic-english-polish (5) |
-| P0 workflows | gstack | 25 skills + the `gstack` root router (26) — see the domain routing table in boss.toml |
+| P0 workflows | gstack | 15 skills + the `gstack` root router (16) — see the domain routing table in boss.toml |
 | Dev discipline | superpowers | test-driven-development, systematic-debugging, brainstorming, writing-plans, executing-plans, requesting/receiving-code-review, verification-before-completion, using-git-worktrees, subagent-driven-development, writing-skills, using-superpowers, finishing-a-development-branch (13) |
-| Stack + AI knowledge | ECC | 61 skills — language/framework patterns, agent and LLM engineering, codebase tooling |
+| Stack + AI knowledge | ECC | 14 skills — API design, coding standards, ADRs, codebase onboarding, research, security scan, prompt tooling |
 | Document deliverables | Anthropic doc skills | pdf, docx, pptx, xlsx |
 | Execution modes | OMC (`ralph`, `autopilot`, `ultrawork`, `team`) | referenced by `codex-AGENTS.md`, but installed only when the OMC skill set is also present under `~/.codex/skills` — confirm in the registry before routing |
 | Agents | this repo + omx | 19 active: boss and academic-english-editor (core 2) + omo 10 + omx 7. Agent packs (data-ai 13, llmops 4) are opt-in — enable with `~/.codex/bin/my-codex-packs enable <pack>` before delegating |
@@ -77,7 +77,7 @@ Q1. Are the subtasks fully independent? (no file overlap)
 
 For end-to-end feature or deployment requests, Boss follows the 3-Phase Sprint sequence:
 
-- **Phase 1: Design (interactive — one approval gate)** — recall `.briefing/` notes → `metis` only if the request is ambiguous → `writing-plans` saves the plan to `.briefing/plans/` and asks no review or execution question → `momus` review → one AskUserQuestion approval gate (approve / revise / stop), skipped only when the user already said the design is done. `/plan-ceo-review`, `/plan-eng-review` and `/autoplan` are optional, on request only.
+- **Phase 1: Design (interactive — one approval gate)** — recall `.briefing/` notes → `metis` only if the request is ambiguous → `writing-plans` saves the plan to `.briefing/plans/` and asks no review or execution question → `momus` review → one AskUserQuestion approval gate (approve / revise / stop), skipped only when the user already said the design is done. `/plan-eng-review` is optional, on request only.
 - **Phase 2: Execute (autonomous)** — Run `executing-plans` on the plan file (fallback: delegate the plan to `hephaestus`). It ends with its own review and verification; stop before its hand-off to `finishing-a-development-branch`.
 - **Phase 3: Review (interactive)** — Reload the plan from `.briefing/plans/`, falling back to the gstack design doc (`~/.gstack/projects/`), then the original request. Compare vs implementation. If improvements needed, write the gap tasks to `.briefing/plans/YYYY-MM-DD-<topic>-followup.md` and re-enter Phase 2 on it in the same worktree and branch. On approval, suggest `/gstack-ship` from the Phase 2 worktree or the `finishing-a-development-branch` skill.
 

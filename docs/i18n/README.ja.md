@@ -9,13 +9,13 @@
 # my-codex
 
 ![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)
-![Agents](https://img.shields.io/badge/agents-19_core_%2B_17_opt--in-blue)
-![Skills](https://img.shields.io/badge/skills-30_default_%2F_110_installed-purple)
+![Agents](https://img.shields.io/badge/agents-20_core_%2B_17_opt--in-blue)
+![Skills](https://img.shields.io/badge/skills-29_default_%2F_53_installed-purple)
 ![MCP](https://img.shields.io/badge/MCP-5-green)
 ![Auto Sync](https://img.shields.io/badge/upstream_sync-every_3_days-brightgreen)
 
 **Codex CLI 向けオールインワン・エージェントハーネス。**
-**一度インストールするだけで、コアエージェント 19 体がすぐに使えます。**
+**一度インストールするだけで、コアエージェント 20 体がすぐに使えます。**
 
 Boss はランタイムですべてのエージェント・スキル・MCP ツールを検出し、<br>
 `spawn_agent` を通じて適切なスペシャリストにタスクをルーティングします。設定もボイラープレートも不要です。
@@ -44,7 +44,7 @@ rm -rf /tmp/my-codex
 
 既定のインストールが公開するスキルを絞っているのは意図的です。Codex はスキル
 予算を超えるとスキルの説明を切り詰めるため、既定の `core` プロファイルは
-インストール済みの 110 スキル項目のうち 30 だけを Codex に見せ、残りはフラグ 1 つで
+インストール済みの 53 スキル項目のうち 29 だけを Codex に見せ、残りはフラグ 1 つで
 開けるようにしています:
 
 ```bash
@@ -81,9 +81,9 @@ my-codex が基盤とするすべてのプロジェクトと、その貢献内�
 
 | # | プロジェクト | my-codex が取り入れているもの | 導入方法 |
 |---|--------------|-------------------------------|----------|
-| 1 | <img src="https://github.com/affaan-m.png?size=32" width="20" height="20" align="center"/> **[everything-claude-code](https://github.com/affaan-m/everything-claude-code)** — affaan-m | 許可済みスキル 61 個: スタック別パターン（TypeScript、React、Python/Django/FastAPI、Spring Boot/Kotlin、SQL/Redis/Prisma、Docker/Kubernetes）、AI・エージェント開発、オンボーディングやコードツアー、ADR といった汎用のコードベース支援です。Claude Code 固有の内容は取り除かれ、Web/UI 向けの 18 スキルのレーンは既定のインストールから外れています。 | サブモジュール `upstream/ecc`。`install.sh` は `scripts/skill-allowlists.sh` で許可された名前だけをコピーします |
-| 2 | <img src="https://github.com/garrytan.png?size=32" width="20" height="20" align="center"/> **[gstack](https://github.com/garrytan/gstack)** — garrytan | スプリント運用スキル項目 29 個 — ブラウザ QA（`qa`）、スコープ逸脱を見るコードレビュー（`review`）、計画 → レビュー → 出荷の一連の流れ — と、コンパイル済みの Playwright ブラウザデーモンです。 | サブモジュール `upstream/gstack`。`~/.codex/vendor/gstack` に配置し、そこで gstack 自身の `./setup --host codex` を bun 上で実行して、`gstack` ルートルーターのディレクトリとともに `~/.codex/skills/` 配下に 28 個のうち 26 個のシンボリックリンク（許可済みの 25 個と `gstack-upgrade`）を作ります。残る 2 個、`codex` と `hackernews-frontpage` は `install.sh` 自身がリンクします。置き換え対象の ECC スキル 7 個（`benchmark`、`canary-watch`、`safety-guard`、`browser-qa`、`verification-loop`、`security-review`、`design-system`）は削除され、gstack 版だけがルーティング対象として残ります |
-| 3 | <img src="https://github.com/Yeachan-Heo.png?size=32" width="20" height="20" align="center"/> **[oh-my-codex](https://github.com/Yeachan-Heo/oh-my-codex)** — Yeachan Heo | 許可済みのワーカーエージェント 7 体: `executor`、`planner`、`architect`、`test-engineer`、`security-reviewer`、`code-reviewer`、`debugger`。残りのプロンプトとスキルは本リポジトリが既に備えるエージェントと重複するため、意図的にインストールしません。 | サブモジュール `upstream/omx`。`scripts/md-to-toml.sh` が許可済みプロンプトを Markdown から `~/.codex/agents/*.toml` へ変換します |
+| 1 | <img src="https://github.com/affaan-m.png?size=32" width="20" height="20" align="center"/> **[everything-claude-code](https://github.com/affaan-m/everything-claude-code)** — affaan-m | 許可済みスキル 14 個: コーディング標準、API 設計、ADR、コードベースのオンボーディングとコードツアー、ドキュメント参照、ディープリサーチと検索、プロンプト最適化、セキュリティスキャン、回帰テスト、クリックパス監査、ヘキサゴナルアーキテクチャ、コンテキスト予算です。Claude Code 固有の内容は取り除かれ、Web/UI 向けの 18 スキルのレーンは既定のインストールから外れています。 | サブモジュール `upstream/ecc`。`install.sh` は `scripts/skill-allowlists.sh` で許可された名前だけをコピーします |
+| 2 | <img src="https://github.com/garrytan.png?size=32" width="20" height="20" align="center"/> **[gstack](https://github.com/garrytan/gstack)** — garrytan | スプリント運用スキル項目 19 個 — ブラウザ QA（`qa`）、スコープ逸脱を見るコードレビュー（`review`）、計画 → レビュー → 出荷の一連の流れ — と、コンパイル済みの Playwright ブラウザデーモンです。 | サブモジュール `upstream/gstack`。`~/.codex/vendor/gstack` に配置し、そこで gstack 自身の `./setup --host codex` を bun 上で実行して、`gstack` ルートルーターのディレクトリとともに `~/.codex/skills/` 配下に 18 個のうち 16 個のシンボリックリンク（許可済みの 15 個と `gstack-upgrade`）を作ります。残る 2 個、`codex` と `hackernews-frontpage` は `install.sh` 自身がリンクします。置き換え対象の ECC スキル 7 個（`benchmark`、`canary-watch`、`safety-guard`、`browser-qa`、`verification-loop`、`security-review`、`design-system`）は削除され、gstack 版だけがルーティング対象として残ります |
+| 3 | <img src="https://github.com/Yeachan-Heo.png?size=32" width="20" height="20" align="center"/> **[oh-my-codex](https://github.com/Yeachan-Heo/oh-my-codex)** — Yeachan Heo | 許可済みのワーカーエージェント 8 体: `executor`、`planner`、`architect`、`test-engineer`、`security-reviewer`、`code-reviewer`、`debugger`、`designer`。残りのプロンプトとスキルは本リポジトリが既に備えるエージェントと重複するため、意図的にインストールしません。 | サブモジュール `upstream/omx`。`scripts/md-to-toml.sh` が許可済みプロンプトを Markdown から `~/.codex/agents/*.toml` へ変換します |
 | 4 | <img src="https://github.com/obra.png?size=32" width="20" height="20" align="center"/> **[superpowers](https://github.com/obra/superpowers)** — Jesse Vincent | 開発プロセススキル 14 個: ブレインストーミング、体系的なデバッグ、テスト駆動開発、計画の作成と実行、worktree の扱い、コードレビューの作法です。エージェントは取り込みません — 唯一の `code-reviewer` プロンプトが oh-my-codex のものと重なるためです。 | サブモジュール `upstream/superpowers`。スキルディレクトリ 15 個のうち、Boss の委譲経路と重複する `dispatching-parallel-agents` を除いてすべてインストールします |
 | 5 | <img src="https://github.com/tt-a1i.png?size=32" width="20" height="20" align="center"/> **[archify](https://github.com/tt-a1i/archify)** — tt-a1i | アーキテクチャ、ワークフロー、シーケンス、データフロー、ライフサイクルの記述を、インライン SVG・ダーク/ライト切り替え・PNG/JPEG/WebP/SVG エクスポートを備えた単一の自己完結型 HTML ファイルに変換する図版スキル 1 個です。 | サブモジュール `upstream/archify`、タグ `v3.3.4` にピン留めしてあるため同期ジョブは対象外とします。リポジトリ直下の `archify/` ディレクトリだけを `~/.codex/skills/archify` にコピーするので、インストール時に `npx skills add` は実行されません |
 | 6 | <img src="https://github.com/VoltAgent.png?size=32" width="20" height="20" align="center"/> **[awesome-codex-subagents](https://github.com/VoltAgent/awesome-codex-subagents)** — VoltAgent | Codex ネイティブ TOML エージェント 17 体を、オプトインの 2 パック `data-ai`（13）と `llmops`（4）として同梱しています。新規インストールではどちらのパックも有効になりません。 | `codex-agents/packs/` にベンダリング（MIT）し、`~/.codex/agent-packs/` にインストールします。サブモジュールは 2026-07-27 に削除。`~/.codex/bin/my-codex-packs enable data-ai` か `install.sh --profile dev` で有効化します |
@@ -130,7 +130,7 @@ Boss は最適なマッチが見つかるまで、すべてのリクエストを
 |-----------|-------|----------|
 | 最上位のオーケストレーション | `gpt-6.2-sol` (xhigh) | Boss、およびデフォルトのメインセッション |
 | 深い分析、アーキテクチャ、レビュー | `gpt-6.3-astra` | Oracle、Prometheus、Sisyphus、Hephaestus、Atlas、Metis、Momus、Tracer、academic-english-editor、architect、planner、code-reviewer、security-reviewer |
-| 標準的な実装 | `gpt-6.2-sol` | Librarian、Multimodal-Looker、executor、test-engineer、debugger、およびパックエージェント 17 体のうち 15 体 |
+| 標準的な実装 | `gpt-6.2-sol` | Librarian、Multimodal-Looker、executor、test-engineer、debugger、designer、およびパックエージェント 17 体のうち 15 体 |
 | 簡単な検索、軽い分析 | `gpt-6-luna` | data-analyst、prompt-regression-tester |
 
 メインセッションのデフォルトは、`~/.codex/config.toml` にトップレベルの `model` が未設定の場合にのみ書き込まれ、既存の値は保持されます。Oracle、Metis、Momus は `gpt-6.3-astra` で動作する Boss の読み取り専用 **Advisor Group** です。Oracle はアーキテクチャのトレードオフと未解決の根本原因、Metis は曖昧な依頼、Momus は計画の実行前レビューを担当します。アドバイザーが使用量上限に達した場合、Boss は `gpt-6.2-sol` で一度だけ再試行し、その旨を伝えます。
@@ -139,13 +139,13 @@ Boss は最適なマッチが見つかるまで、すべてのリクエストを
 
 ### 推論強度ティア
 
-モデル選択が*どの*頭脳でタスクを走らせるかを決めるのに対し、同じ TOML の `model` の隣にある `model_reasoning_effort` は*どれだけ深く*考えるかを決めます。Boss、academic-english-editor、OMO エージェント 10 体は `codex-agents/` 配下のコミット済みファイルで宣言し、oh-my-codex のワーカー 7 体は変換時に `scripts/md-to-toml.sh` のロール表から値を受け取り、パックエージェントはそれぞれ自前の値を持ちます:
+モデル選択が*どの*頭脳でタスクを走らせるかを決めるのに対し、同じ TOML の `model` の隣にある `model_reasoning_effort` は*どれだけ深く*考えるかを決めます。Boss、academic-english-editor、OMO エージェント 10 体は `codex-agents/` 配下のコミット済みファイルで宣言し、oh-my-codex のワーカー 8 体は変換時に `scripts/md-to-toml.sh` のロール表から値を受け取り、パックエージェントはそれぞれ自前の値を持ちます:
 
 | 推論強度 | エージェント |
 |--------|--------|
 | `xhigh` | Boss、Oracle、Prometheus、academic-english-editor、architect |
 | `high` | Sisyphus、Hephaestus、Atlas、Metis、Momus、Tracer、planner、code-reviewer、security-reviewer、およびパックエージェント 17 体のうち 15 体 |
-| `medium` | Librarian、Multimodal-Looker、executor、test-engineer、debugger、data-analyst、prompt-regression-tester |
+| `medium` | Librarian、Multimodal-Looker、executor、test-engineer、debugger、designer、data-analyst、prompt-regression-tester |
 
 ### 3 フェーズスプリントワークフロー
 
@@ -177,10 +177,10 @@ Boss は作業のあったすべてのターン — ファイル編集、コミ�
 
 | カテゴリ | 数量 | 出典 |
 |----------|------:|--------|
-| **コアエージェント**（常時ロード） | 19 | Core 2 + OMO 10 + OMX 7 |
+| **コアエージェント**（常時ロード） | 20 | Core 2 + OMO 10 + OMX 8 |
 | **エージェントパック**（オプトイン、既定では無効） | 17 | ベンダリング済みの 2 カテゴリ: data-ai 13 + llmops 4 |
-| **公開スキル**（既定の `core` プロファイル） | 30 | 常時有効な集合。それ以外はレーンのフラグ 1 つで追加 |
-| **インストール済みスキル**（`~/.codex/skills/` の項目） | 110 | ECC 61 · gstack 29 · Superpowers 14 · Core 5 · archify 1 |
+| **公開スキル**（既定の `core` プロファイル） | 29 | 常時有効な集合。それ以外はレーンのフラグ 1 つで追加 |
+| **インストール済みスキル**（`~/.codex/skills/` の項目） | 53 | ECC 14 · gstack 19 · Superpowers 14 · Core 5 · archify 1 |
 | **MCP サーバー** | 5 | Context7、Exa、grep.app、Serena、Headroom |
 | **config.toml** | 1 | my-codex |
 | **AGENTS.md** | 1 | my-codex |
@@ -216,7 +216,7 @@ Boss は作業のあったすべてのターン — ファイル編集、コミ�
 </details>
 
 <details>
-<summary><strong>OMX エージェント — スペシャリストワーカー (7)</strong></summary>
+<summary><strong>OMX エージェント — スペシャリストワーカー (8)</strong></summary>
 
 | エージェント | サンドボックス | 役割 | 出典 |
 |-------|---------|------|--------|
@@ -227,6 +227,7 @@ Boss は作業のあったすべてのターン — ファイル編集、コミ�
 | security-reviewer | read-only | セキュリティ分析 | oh-my-codex |
 | code-reviewer | read-only | 集中的なコードレビュー | oh-my-codex |
 | debugger | workspace-write | 根本原因分析 | oh-my-codex |
+| designer | workspace-write | UI/UX の設計と実装 | oh-my-codex |
 
 </details>
 
@@ -243,17 +244,17 @@ Boss は作業のあったすべてのターン — ファイル編集、コミ�
 </details>
 
 <details>
-<summary><strong>スキル — 既定で 30 公開、5 つの出典から 110 をインストール</strong></summary>
+<summary><strong>スキル — 既定で 29 公開、5 つの出典から 53 をインストール</strong></summary>
 
 | 出典 | インストール | 主なスキル |
 |--------|------:|------------|
-| everything-claude-code | 61 | coding-standards, python-testing, api-design, deep-research |
-| gstack | 29 | /qa, /review, /gstack-ship, /office-hours |
+| everything-claude-code | 14 | coding-standards, api-design, deep-research, security-scan |
+| gstack | 19 | /qa, /review, /gstack-ship, /canary |
 | superpowers | 14 | brainstorming, systematic-debugging, TDD, writing-plans |
 | [my-codex Core](https://github.com/sehoon787/my-codex) | 5 | boss-advanced, boss-briefing, briefing-vault, gstack-sprint, academic-english-polish |
 | archify | 1 | archify（アーキテクチャ・ワークフロー・シーケンス・データフロー・ライフサイクル図） |
 
-gstack の項目は `gstack` ルートルーターのディレクトリと、28 個のシンボリックリンクです。うち 26 個は `~/.codex/vendor/gstack/.agents/skills/` を指し、gstack 自身の `./setup` が作成します。`GSTACK_SKILL_ALLOWLIST` の 25 個すべてに、常に導入される `gstack-upgrade` が加わります。残る 2 個は `install.sh` 自身がリンクします。`codex` は `~/.codex/vendor/gstack/codex` を、`hackernews-frontpage` は `~/.codex/vendor/gstack/browser-skills/hackernews-frontpage` を指し、`./setup` はどちらも参照しません。28 個すべてが管理カタログにあるためリンク専用の項目はなく、いずれも `core` かレーンで公開できます。110 項目のうち 82 は実ディレクトリ、28 はこのシンボリックリンクで、`find ~/.codex/skills -name SKILL.md | wc -l` は `-L` なしではリンクをたどらないため 85 を返します。どのプロファイルでもスキルファイルはインストールされたままで、変わるのは公開範囲だけです。[スキルプロファイルとレーン](#スキルプロファイルとレーン)を参照してください。
+gstack の項目は `gstack` ルートルーターのディレクトリと、18 個のシンボリックリンクです。うち 16 個は `~/.codex/vendor/gstack/.agents/skills/` を指し、gstack 自身の `./setup` が作成します。`GSTACK_SKILL_ALLOWLIST` の 15 個すべてに、常に導入される `gstack-upgrade` が加わります。残る 2 個は `install.sh` 自身がリンクします。`codex` は `~/.codex/vendor/gstack/codex` を、`hackernews-frontpage` は `~/.codex/vendor/gstack/browser-skills/hackernews-frontpage` を指し、`./setup` はどちらも参照しません。18 個すべてが管理カタログにあるためリンク専用の項目はなく、いずれも `core` かレーンで公開できます。53 項目のうち 35 は実ディレクトリ、18 はこのシンボリックリンクで、`find ~/.codex/skills -name SKILL.md | wc -l` は `-L` なしではリンクをたどらないため 38 を返します。どのプロファイルでもスキルファイルはインストールされたままで、変わるのは公開範囲だけです。[スキルプロファイルとレーン](#スキルプロファイルとレーン)を参照してください。
 
 </details>
 
@@ -424,7 +425,7 @@ headroom install apply --profile agent-harness-shared --preset persistent-servic
 | **3 フェーズスプリント** | 設計（対話型） → 実行（executing-plans による自律） → レビュー（計画との対話型比較） |
 | **エージェント階層の優先度** | core > omo > omx > オプトインパックの順で重複排除。既存エージェントと名前が衝突するパックエージェントはスキップされます。最も特化したエージェントが勝ちます。 |
 | **コスト最適化** | 単一ファイル（`scripts/model-tiers.sh`）で管理する 3 つのモデルティアを、インストールされる 35 体すべてに適用 |
-| **スキル公開プロファイル** | 210 エントリのカタログに既定 30 の公開、任意レーン 13、スナップショットとロールバック — スキル予算をそのセッションに必要なものへ使います |
+| **スキル公開プロファイル** | 153 エントリのカタログに既定 29 の公開、任意レーン 11、スナップショットとロールバック — スキル予算をそのセッションに必要なものへ使います |
 | **ブリーフィングシグナル** | ラッパー/セッションのログが `.briefing/agents/agent-log.jsonl`、日次集計、ルーティング/プロファイルのヒントを生成 |
 | **Smart Packs** | プロジェクト種別の検出により、セッション開始時に関連するエージェントパックを推奨 |
 | **エージェントパックシステム** | `--profile` と `my-codex-packs` ヘルパーによるオンデマンドのドメイン専門家有効化 |
@@ -453,19 +454,17 @@ git サブモジュールでリンクしています。固定コミットは `.g
 
 ### スキルプロファイルとレーン
 
-my-claude は固定の許可リストを 1 つインストールしますが、my-codex はスキル項目 110 個をインストールしたうえで、そのうち何個を Codex に実際に見せるかを制御します。Codex はスキル予算を超えるとスキルの説明を切り詰めるため、焦点のないカタログはすべての説明の有用性を下げます。同梱スキルソースをすべて選択した新規インストールの既定値である `core` はスキル 30 個を公開し、各レーンはその上に追加されます:
+my-claude は固定の許可リストを 1 つインストールしますが、my-codex はスキル項目 53 個をインストールしたうえで、そのうち何個を Codex に実際に見せるかを制御します。Codex はスキル予算を超えるとスキルの説明を切り詰めるため、焦点のないカタログはすべての説明の有用性を下げます。同梱スキルソースをすべて選択した新規インストールの既定値である `core` はスキル 29 個を公開し、各レーンはその上に追加されます:
 
 | プロファイル / レーン | 追加されるもの | 数量 | 有効化方法 |
 |----------------|--------------|------:|---------------|
 | `core` | 常時有効な集合: my-codex コアスキル、superpowers の開発プロセスレーン、gstack の出荷/QA/レビュールーター、ECC の標準 | 29 | 既定。戻すときは `--skill-profile=core` |
 | `legacy` | 移行前の公開範囲。`--skip-ecc`、`--skip-gstack`、`--skip-superpowers`、`--skip-archify` で core ソースを省き、プロファイルを明示しなかった場合に自動選択 | 可変 | `--skill-profile=legacy` |
-| `full` | すべてのレーンを一度に — インストール済みの 110 項目すべて。カタログには 210 の名前があり、未導入のものは必要時に取得されます。コンテキスト予算を超える可能性があります | 110 | `--skill-profile=full` または `--full-skills` |
-| `workflow-advanced` | 高度な計画、リポジトリ操作、worktree ワークフロー | 13 | `--skills=workflow-advanced` |
-| `qa-operations` | QA、ブラウザ検証、リリース、デプロイ、運用上の安全策 | 20 | `--skills=qa-operations` |
-| `ai-engineering` | エージェントシステム、評価、プロンプト、検索、MCP | 18 | `--skills=ai-engineering` |
-| `backend-data` | バックエンドアーキテクチャ、データベース、キャッシュ、コンテナ、API | 13 | `--skills=backend-data` |
-| `python` | Python、Django、FastAPI の実装とテスト | 9 | `--skills=python` |
-| `jvm` | Java、Kotlin、JPA、Spring の実装とテスト | 11 | `--skills=jvm` |
+| `full` | すべてのレーンを一度に — インストール済みの 53 項目すべて。カタログには 153 の名前があり、未導入のものは必要時に取得されます。コンテキスト予算を超える可能性があります | 53 | `--skill-profile=full` または `--full-skills` |
+| `workflow-advanced` | 高度な計画、リポジトリ操作、worktree ワークフロー | 5 | `--skills=workflow-advanced` |
+| `qa-operations` | QA、ブラウザ検証、リリース、デプロイ、運用上の安全策 | 14 | `--skills=qa-operations` |
+| `ai-engineering` | エージェントシステム、評価、プロンプト、検索、MCP | 7 | `--skills=ai-engineering` |
+| `backend-data` | バックエンドアーキテクチャ、データベース、キャッシュ、コンテナ、API | 2 | `--skills=backend-data` |
 | `web` | Web フレームワーク、アクセシビリティ、パフォーマンス、E2E テスト | 18 | `--skills=web` |
 | `mobile` | Android、Flutter、Swift、SwiftUI の開発 | 9 | `--skills=mobile` |
 | `other-languages` | C++、Go、Laravel、Perl、Rust の開発 | 13 | `--skills=other-languages` |
@@ -482,10 +481,10 @@ my-claude は固定の許可リストを 1 つインストールしますが、m
 my-codex-skills list                     # すべてのカタログエントリとレーン
 my-codex-skills status                   # 有効なプロファイルとレーン
 my-codex-skills doctor                   # カタログ/状態のずれを報告
-my-codex-skills enable python web        # レーンを追加
+my-codex-skills enable ai-engineering web        # レーンを追加
 my-codex-skills disable web              # レーンを外す
 my-codex-skills set-profile core         # core | legacy | full
-my-codex-skills source benchmark gstack  # 同名を提供する出典が 2 つあるとき選択
+my-codex-skills source review gstack  # 同名を提供する出典が 2 つあるとき選択
 my-codex-skills restore latest           # スナップショットへロールバック
 ```
 

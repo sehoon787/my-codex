@@ -17,82 +17,30 @@
 # same upstream surface. Keep them in sync — edit there first, copy here.
 
 # ── ECC (everything-claude-code) skills ──
-# Kept lanes:
-#   1. Stack in use — TS/JS, React/Next/Vue/Nuxt/Nest, Python/Django/FastAPI,
-#      Spring Boot/Java/JPA/Kotlin (server), SQL/Redis/Prisma, Docker/K8s/CI,
-#      API/backend/frontend/testing/e2e/security/performance patterns.
-#   2. AI + agent engineering — agent harness/audit/introspection, eval, prompt,
-#      MCP, RAG/retrieval, context and LLM-cost work.
-#   3. Generic codebase tooling — onboarding, tours, ADRs, research, lookup.
-# Everything else upstream (mobile, other languages, ops/marketing/domain packs,
-# and orchestration skills that duplicate omx/gstack) stays out.
+# Kept: a skill used in the last 90 days of Codex sessions, or one that Boss,
+# hooks/routing-map.json or an installed hook names. Everything else upstream
+# stays out; the retired names are listed in $RETIRED_ECC_SKILLS below so an
+# older install loses them.
 #
-# This is the DEFAULT lane (61 skills). The web/UI lane lives separately in
+# This is the DEFAULT lane (14 skills). The web/UI lane lives separately in
 # $ECC_SKILL_OPTIONAL_WEB below and is installed only when asked for, because
 # every installed skill spends fixed context on its description in every
 # session — Codex truncates the descriptions once the skills budget is hit.
 ECC_SKILL_ALLOWLIST="
-agent-architecture-audit
-agent-harness-construction
-agent-introspection-debugging
-agent-self-evaluation
 ai-regression-testing
-api-connector-builder
 api-design
 architecture-decision-records
-backend-patterns
-benchmark-optimization-loop
 click-path-audit
 code-tour
 codebase-onboarding
 coding-standards
-content-hash-cache-pattern
 context-budget
-continuous-learning-v2
-cost-aware-llm-pipeline
-database-migrations
 deep-research
-deployment-patterns
-django-celery
-django-patterns
-django-security
-django-tdd
-django-verification
-docker-patterns
 documentation-lookup
-error-handling
-eval-harness
 exa-search
-fastapi-patterns
-generating-python-installer
-github-ops
 hexagonal-architecture
-inherit-legacy-style
-iterative-retrieval
-java-coding-standards
-jpa-patterns
-kotlin-coroutines-flows
-kotlin-exposed-patterns
-kotlin-ktor-patterns
-kotlin-patterns
-kotlin-testing
-kubernetes-patterns
-latency-critical-systems
-mcp-server-patterns
-mysql-patterns
-postgres-patterns
-prisma-patterns
 prompt-optimizer
-python-patterns
-python-testing
-redis-patterns
-regex-vs-llm-structured-text
-repo-scan
 security-scan
-springboot-patterns
-springboot-security
-springboot-tdd
-springboot-verification
 "
 
 # ── ECC optional lane: web / UI front-end ──
@@ -139,7 +87,7 @@ web
 "
 
 # ── gstack skills ──
-# The 25 skills Boss P0 routing depends on. Current gstack setup owns its Codex
+# The 15 skills Boss P0 routing depends on (review, QA, ship, safety). Current gstack setup owns its Codex
 # skill surface; this list is the narrow fallback when bun/setup is unavailable.
 # The full checkout lives outside the recursively scanned skills root.
 # install.sh matches these names against the frontmatter name of each skill
@@ -148,34 +96,94 @@ web
 # says gstack-ship where my-claude's, which lists folders, says ship. The no-bun
 # fallback links folders by these names and so has no shipping skill.
 GSTACK_SKILL_ALLOWLIST="
-autoplan
-benchmark
 browse
 canary
 careful
-design-consultation
-design-review
 document-release
 freeze
 gstack-ship
 guard
 land-and-deploy
-office-hours
-plan-ceo-review
-plan-design-review
-plan-devex-review
 plan-eng-review
 qa
 qa-only
-retro
 review
 setup-browser-cookies
 setup-deploy
 unfreeze
 "
 
+# ── Retired skills ──
+# Names this repo used to install and no longer does. install.sh's
+# remove_retired_skills deletes an installed copy of one of these only when it
+# is provably ours (see that function); a same-named skill the user made stays.
+# Never remove a name from these lists while an install that carried it can
+# still exist; append new retirements instead.
+RETIRED_ECC_SKILLS="
+agent-architecture-audit
+agent-harness-construction
+agent-introspection-debugging
+agent-self-evaluation
+api-connector-builder
+backend-patterns
+benchmark-optimization-loop
+content-hash-cache-pattern
+continuous-learning-v2
+cost-aware-llm-pipeline
+database-migrations
+deployment-patterns
+django-celery
+django-patterns
+django-security
+django-tdd
+django-verification
+docker-patterns
+error-handling
+eval-harness
+fastapi-patterns
+generating-python-installer
+github-ops
+inherit-legacy-style
+iterative-retrieval
+java-coding-standards
+jpa-patterns
+kotlin-coroutines-flows
+kotlin-exposed-patterns
+kotlin-ktor-patterns
+kotlin-patterns
+kotlin-testing
+kubernetes-patterns
+latency-critical-systems
+mcp-server-patterns
+mysql-patterns
+postgres-patterns
+prisma-patterns
+python-patterns
+python-testing
+redis-patterns
+regex-vs-llm-structured-text
+repo-scan
+springboot-patterns
+springboot-security
+springboot-tdd
+springboot-verification
+"
+# gstack skills are also retired under setup's gstack-<name> alias.
+RETIRED_GSTACK_SKILLS="
+autoplan
+plan-ceo-review
+plan-design-review
+plan-devex-review
+design-consultation
+design-review
+benchmark
+retro
+office-hours
+"
+
 # ── omx (oh-my-codex) agents ──
-# prompts/*.md converted to ~/.codex/agents/*.toml. Only the lanes
+# prompts/*.md converted to ~/.codex/agents/*.toml (designer is Boss's design
+# route). Only the lanes
 # templates/codex-AGENTS.md advertises are converted; the rest of omx's 37
 # prompts duplicate codex-agents/core+omo or were never spawned.
 OMX_AGENT_ALLOWLIST="
@@ -186,6 +194,7 @@ test-engineer
 security-reviewer
 code-reviewer
 debugger
+designer
 "
 
 # ── superpowers skills ──

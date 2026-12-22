@@ -40,7 +40,7 @@ try {
   fs.writeFileSync(path.join(root, ".codex", ".my-codex-manifest.txt"), `${managedNames.map((name) => `skills/${name}`).join("\n")}\n`);
   fs.writeFileSync(path.join(root, ".codex", ".my-codex-version"), "test-version\n");
   const core = files.get("boss-advanced");
-  const backend = files.get("backend-patterns");
+  const backend = files.get("hexagonal-architecture");
   const user = skill(codexSkills, "nested-malicious-external", "unknown user skill");
   const duplicateTarget = files.get("coding-standards");
   const duplicateLinkDir = path.join(agentSkills, "coding-standards");
@@ -151,28 +151,28 @@ try {
   fs.copyFileSync(path.join(root, ".codex", ".my-codex-manifest.txt"), path.join(materializeHome, ".codex", ".my-codex-manifest.txt"));
   fs.writeFileSync(path.join(materializeHome, ".codex", "config.toml"), "");
   runAt(materializeHome, ["set-profile", "core"]);
-  fs.rmSync(path.join(materializeHome, ".codex", "skills", "backend-patterns"), { recursive: true });
+  fs.rmSync(path.join(materializeHome, ".codex", "skills", "hexagonal-architecture"), { recursive: true });
   const manifestPath = path.join(materializeHome, ".codex", ".my-codex-manifest.txt");
-  fs.writeFileSync(manifestPath, fs.readFileSync(manifestPath, "utf8").replace(/^skills\/backend-patterns\n/m, ""));
-  skill(path.join(materializeHome, ".codex", "vendor", "my-codex", "upstream", "ecc", "skills"), "backend-patterns");
+  fs.writeFileSync(manifestPath, fs.readFileSync(manifestPath, "utf8").replace(/^skills\/hexagonal-architecture\n/m, ""));
+  skill(path.join(materializeHome, ".codex", "vendor", "my-codex", "upstream", "ecc", "skills"), "hexagonal-architecture");
   runAt(materializeHome, ["enable", "backend-data"]);
-  assert(fs.existsSync(path.join(materializeHome, ".codex", "skills", "backend-patterns", "SKILL.md")));
+  assert(fs.existsSync(path.join(materializeHome, ".codex", "skills", "hexagonal-architecture", "SKILL.md")));
   runAt(materializeHome, ["disable", "backend-data"]);
-  fs.rmSync(path.join(materializeHome, ".codex", "skills", "generating-python-installer"), { recursive: true });
-  fs.writeFileSync(manifestPath, fs.readFileSync(manifestPath, "utf8").replace(/^skills\/generating-python-installer\n/m, ""));
-  skill(path.join(materializeHome, ".codex", "vendor", "my-codex", "upstream", "ecc", "skills"), "generating-python-installer", "Korean raw payload");
-  skill(path.join(materializeHome, ".codex", "vendor", "my-codex", "skill-overrides"), "generating-python-installer", "Maintained English override");
-  runAt(materializeHome, ["enable", "python"]);
-  assert(fs.readFileSync(path.join(materializeHome, ".codex", "skills", "generating-python-installer", "SKILL.md"), "utf8").includes("Maintained English override"));
-  runAt(materializeHome, ["disable", "python"]);
-  fs.rmSync(path.join(materializeHome, ".codex", "skills", "backend-patterns"), { recursive: true });
-  fs.writeFileSync(manifestPath, fs.readFileSync(manifestPath, "utf8").replace(/^skills\/backend-patterns\n/m, ""));
+  fs.rmSync(path.join(materializeHome, ".codex", "skills", "clickhouse-io"), { recursive: true });
+  fs.writeFileSync(manifestPath, fs.readFileSync(manifestPath, "utf8").replace(/^skills\/clickhouse-io\n/m, ""));
+  skill(path.join(materializeHome, ".codex", "vendor", "my-codex", "upstream", "ecc", "skills"), "clickhouse-io", "Korean raw payload");
+  skill(path.join(materializeHome, ".codex", "vendor", "my-codex", "skill-overrides"), "clickhouse-io", "Maintained English override");
+  runAt(materializeHome, ["enable", "backend-data"]);
+  assert(fs.readFileSync(path.join(materializeHome, ".codex", "skills", "clickhouse-io", "SKILL.md"), "utf8").includes("Maintained English override"));
+  runAt(materializeHome, ["disable", "backend-data"]);
+  fs.rmSync(path.join(materializeHome, ".codex", "skills", "hexagonal-architecture"), { recursive: true });
+  fs.writeFileSync(manifestPath, fs.readFileSync(manifestPath, "utf8").replace(/^skills\/hexagonal-architecture\n/m, ""));
   const snapshotsPath = path.join(materializeHome, ".codex", "my-codex", "skill-catalog-snapshots");
   fs.rmSync(snapshotsPath, { recursive: true });
   fs.writeFileSync(snapshotsPath, "not a directory");
   const manifestBeforeFailedMaterialize = fs.readFileSync(manifestPath, "utf8");
   runAt(materializeHome, ["enable", "backend-data"], 1);
-  assert(!fs.existsSync(path.join(materializeHome, ".codex", "skills", "backend-patterns")));
+  assert(!fs.existsSync(path.join(materializeHome, ".codex", "skills", "hexagonal-architecture")));
   assert.strictEqual(fs.readFileSync(manifestPath, "utf8"), manifestBeforeFailedMaterialize);
   fs.rmSync(snapshotsPath);
   fs.mkdirSync(snapshotsPath);
@@ -183,7 +183,7 @@ try {
   fs.symlinkSync(outsideLanes, lanesPath);
   runAt(materializeHome, ["enable", "backend-data"], 1);
   assert.strictEqual(fs.readFileSync(outsideLanes, "utf8"), "outside\n");
-  assert(!fs.existsSync(path.join(materializeHome, ".codex", "skills", "backend-patterns")));
+  assert(!fs.existsSync(path.join(materializeHome, ".codex", "skills", "hexagonal-architecture")));
   assert.strictEqual(fs.readFileSync(manifestPath, "utf8"), manifestBeforeFailedMaterialize);
 
   const driftHome = path.join(root, "drift-home");
@@ -236,11 +236,11 @@ try {
   const restoreMaterializeHome = path.join(root, "restore-materialize-home");
   fs.cpSync(path.join(root, ".codex"), path.join(restoreMaterializeHome, ".codex"), { recursive: true });
   skill(path.join(restoreMaterializeHome, ".codex", "skills"), "boss-advanced");
-  const restoreBackend = path.join(restoreMaterializeHome, ".codex", "skills", "backend-patterns");
+  const restoreBackend = path.join(restoreMaterializeHome, ".codex", "skills", "hexagonal-architecture");
   fs.rmSync(restoreBackend, { recursive: true });
   const restoreManifest = path.join(restoreMaterializeHome, ".codex", ".my-codex-manifest.txt");
-  fs.writeFileSync(restoreManifest, fs.readFileSync(restoreManifest, "utf8").replace(/^skills\/backend-patterns\n/m, ""));
-  skill(path.join(restoreMaterializeHome, ".codex", "vendor", "my-codex", "upstream", "ecc", "skills"), "backend-patterns");
+  fs.writeFileSync(restoreManifest, fs.readFileSync(restoreManifest, "utf8").replace(/^skills\/hexagonal-architecture\n/m, ""));
+  skill(path.join(restoreMaterializeHome, ".codex", "vendor", "my-codex", "upstream", "ecc", "skills"), "hexagonal-architecture");
   fs.writeFileSync(path.join(restoreMaterializeHome, ".codex", "config.toml"), "");
   runAt(restoreMaterializeHome, ["set-profile", "core"]);
   const beforeMaterialize = JSON.parse(runAt(restoreMaterializeHome, ["apply", "--json"]).stdout);
@@ -253,7 +253,7 @@ try {
   runAt(restoreMaterializeHome, ["enable", "backend-data"]);
   const selectedSnapshot = JSON.parse(runAt(restoreMaterializeHome, ["apply", "--json"]).stdout).snapshot;
   fs.rmSync(restoreBackend, { recursive: true });
-  fs.rmSync(path.join(restoreMaterializeHome, ".codex", "vendor", "my-codex", "upstream", "ecc", "skills", "backend-patterns"), { recursive: true });
+  fs.rmSync(path.join(restoreMaterializeHome, ".codex", "vendor", "my-codex", "upstream", "ecc", "skills", "hexagonal-architecture"), { recursive: true });
   const beforeUnavailableRestore = fs.readFileSync(path.join(restoreMaterializeHome, ".codex", "config.toml"), "utf8");
   runAt(restoreMaterializeHome, ["restore", selectedSnapshot], 1);
   assert.strictEqual(fs.readFileSync(path.join(restoreMaterializeHome, ".codex", "config.toml"), "utf8"), beforeUnavailableRestore,
@@ -324,6 +324,52 @@ try {
     assert.notStrictEqual(none.status, 0);
     assert(/tried .*python3\.11.*set PYTHON=/.test(none.stderr), none.stderr);
   }
+
+  // The trim: retired skills and lanes are gone from the catalog and the allowlists.
+  const allowlistText = fs.readFileSync(path.join(repo, "scripts", "skill-allowlists.sh"), "utf8");
+  const shellList = (name) => (allowlistText.match(new RegExp(`^${name}="\\n([^"]*)"`, "m")) || [, ""])[1].split(/\s+/).filter(Boolean);
+  const retiredSkills = [...shellList("RETIRED_ECC_SKILLS"), ...shellList("RETIRED_GSTACK_SKILLS")];
+  assert.strictEqual(shellList("RETIRED_ECC_SKILLS").length, 47);
+  assert.strictEqual(shellList("RETIRED_GSTACK_SKILLS").length, 9);
+  assert.strictEqual(shellList("ECC_SKILL_ALLOWLIST").length, 14);
+  assert.strictEqual(shellList("GSTACK_SKILL_ALLOWLIST").length, 15);
+  const everyCatalogName = new Set([...catalog.core, ...catalog.preserve, ...Object.values(catalog.lanes).flat()]);
+  for (const name of retiredSkills) {
+    assert(!everyCatalogName.has(name), `retired skill ${name} is still in the catalog`);
+    assert(!shellList("ECC_SKILL_ALLOWLIST").includes(name) && !shellList("GSTACK_SKILL_ALLOWLIST").includes(name), `retired skill ${name} is still allowlisted`);
+  }
+  for (const lane of catalog.retiredLanes) assert(!Object.hasOwn(catalog.lanes, lane), `retired lane ${lane} is still defined`);
+  for (const [lane, skills] of Object.entries(catalog.lanes)) assert(skills.length > 0, `lane ${lane} is empty`);
+  assert(shellList("OMX_AGENT_ALLOWLIST").includes("designer"));
+
+  // A saved state that enables a retired lane must not crash; the lane is dropped on the next apply.
+  // The managed block must lose the entries for retired skills and keep the user's own.
+  const retiredHome = path.join(root, "retired-home");
+  const retiredCodex = path.join(retiredHome, ".codex");
+  fs.mkdirSync(path.join(retiredCodex, "my-codex"), { recursive: true });
+  for (const name of catalog.core) skill(path.join(retiredCodex, "skills"), name);
+  const retiredStale = path.join(retiredCodex, "skills", "backend-patterns", "SKILL.md");
+  const userRetiredName = skill(path.join(retiredCodex, "skills"), "python-patterns", "user-made skill with a retired name");
+  fs.writeFileSync(path.join(retiredCodex, ".my-codex-manifest.txt"), `${catalog.core.map((name) => `skills/${name}`).join("\n")}\n`);
+  fs.writeFileSync(path.join(retiredCodex, "my-codex", "skill-catalog-state.json"), JSON.stringify({
+    version: 1, profile: "core", enabledLanes: ["python", "jvm"], selectedSources: {}, updatedAt: null
+  }));
+  fs.writeFileSync(path.join(retiredCodex, "config.toml"), [
+    'model = "keep"', "", START,
+    "# Managed by my-codex. User entries outside this block take precedence.",
+    "", "[[skills.config]]", `path = ${JSON.stringify(retiredStale)}`, "enabled = true",
+    "# <<< my-codex skill catalog <<<", ""
+  ].join("\n"));
+  const retiredStatus = JSON.parse(runAt(retiredHome, ["status", "--json"]).stdout);
+  assert.deepStrictEqual(retiredStatus.enabledLanes, []);
+  runAt(retiredHome, ["apply"]);
+  const retiredState = JSON.parse(fs.readFileSync(path.join(retiredCodex, "my-codex", "skill-catalog-state.json"), "utf8"));
+  assert.deepStrictEqual(retiredState.enabledLanes, []);
+  const retiredConfig = fs.readFileSync(path.join(retiredCodex, "config.toml"), "utf8");
+  assert(!retiredConfig.includes("backend-patterns"), "a retired skill kept its skills.config entry");
+  assert(retiredConfig.includes('model = "keep"'));
+  assert(fs.existsSync(userRetiredName), "the user's skill with a retired name must survive");
+  runAt(retiredHome, ["enable", "python"], 1);
 
   console.log("Skill catalog tests passed");
 } finally {

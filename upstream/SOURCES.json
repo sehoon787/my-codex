@@ -9,8 +9,8 @@
     "path": "upstream/ecc",
     "method": "submodule",
     "note": "ECC skills + rules",
-    "pinned_sha": "4adeee6732a12d1540f49a4d50a38ce8c97f9a53",
-    "pinned_date": "2026-11-26",
+    "pinned_sha": "2cf567c031dc11b42375b90924b6bbeed6bed43e",
+    "pinned_date": "2026-12-22",
     "license": "MIT"
   },
   "awesome-codex-subagents": {
@@ -23,8 +23,8 @@
     "path": "upstream/omx",
     "method": "submodule + npm-cli",
     "package": "oh-my-codex-sisyphus",
-    "pinned_sha": "8fb138daeae8d3dc4d3314988eadd18cf3f8372b",
-    "pinned_date": "2026-12-03",
+    "pinned_sha": "ab87da6adb1635561dc30ab56dc4d3023b22e1b9",
+    "pinned_date": "2026-12-22",
     "license": "MIT",
     "license_source": "package.json (no LICENSE file at repo root)"
   },
@@ -41,16 +41,16 @@
       "security-review",
       "design-system"
     ],
-    "pinned_sha": "3d435525a52473acc51edfe94e5e293294d6b52a",
-    "pinned_date": "2026-12-03",
+    "pinned_sha": "5f8995cc2232539f9e991e1f7c05064f63d2663a",
+    "pinned_date": "2026-12-22",
     "license": "MIT"
   },
   "superpowers": {
     "repo": "https://github.com/obra/superpowers",
     "path": "upstream/superpowers",
     "method": "submodule",
-    "pinned_sha": "22f0b463e7a5e579904dd6211a520321035526f7",
-    "pinned_date": "2026-11-13",
+    "pinned_sha": "522986dabe61efd8bee711a6ffe30df679cf6195",
+    "pinned_date": "2026-12-22",
     "license": "MIT"
   },
   "my-claude": {
@@ -71,9 +71,9 @@
     "repo": "https://github.com/tt-a1i/archify",
     "path": "upstream/archify",
     "method": "submodule (tag-pinned)",
-    "pinned_tag": "v3.3.4",
-    "pinned_sha": "0bca221f87be336615c56f1e93dcb16a038e5ec7",
-    "pinned_date": "2026-12-01",
+    "pinned_tag": "v3.4.0",
+    "pinned_sha": "50e924bcff4a9c89feb831b3ba94539e9cd84f72",
+    "pinned_date": "2026-12-22",
     "note": "Diagram skill (architecture/workflow/sequence/dataflow/lifecycle -> standalone HTML with inline SVG). Only the repo's top-level archify/ directory is installed, as ~/.codex/skills/archify. Tag-pinned, so update-upstream.yml skips it in --remote.",
     "license": "Apache-2.0",
     "license_note": "Relicensed from MIT to Apache-2.0 at v3.3 (LICENSE-MIT kept upstream); earlier MIT grants remain valid for the releases they covered."

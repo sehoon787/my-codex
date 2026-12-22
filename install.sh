@@ -966,6 +966,20 @@ remove_manifest_paths() {
       done
 }
 
+# gstack 1.113 turned its skill_contracts Codex hook (the Stop hook that holds a
+# skill stopping without its required steps) off by default; it used to be on.
+# Print "on" when the user has not chosen either way (no GSTACK_SKILL_CONTRACTS
+# in the environment, nothing stored in gstack's config), so setup keeps
+# registering it as before. Print nothing otherwise and gstack uses the choice.
+gstack_skill_contracts_default() {
+  local gstack_dir="$1" stored
+  [ -z "${GSTACK_SKILL_CONTRACTS:-}" ] || return 0
+  stored="$("$gstack_dir/bin/gstack-config" get --stored skill_contracts 2>/dev/null || true)"
+  case "$stored" in
+    unset|"") printf 'on' ;;
+  esac
+}
+
 # Delete installed copies of the skills named in $RETIRED_ECC_SKILLS and
 # $RETIRED_GSTACK_SKILLS (scripts/skill-allowlists.sh), the second also under
 # setup's gstack-<name> alias. A copy goes only when it is provably ours:
@@ -1759,7 +1773,8 @@ if [ "$SKIP_GSTACK" = "0" ]; then
       # while testing with HOME overridden) must not mutate another profile.
       # Its stderr stays hidden unless setup fails.
       gstack_setup_rc=0
-      { gstack_setup_err="$( (cd "$GSTACK_DIR" && GSTACK_SKILL_INCLUDES="$gstack_includes" CODEX_HOME="$CODEX_ROOT" ./setup --host codex) 2>&1 1>&3 )" || gstack_setup_rc=$?; } 3>&1
+      gstack_contracts="$(CODEX_HOME="$CODEX_ROOT" gstack_skill_contracts_default "$GSTACK_DIR")"
+      { gstack_setup_err="$( (cd "$GSTACK_DIR" && GSTACK_SKILL_INCLUDES="$gstack_includes" GSTACK_SKILL_CONTRACTS="${gstack_contracts:-${GSTACK_SKILL_CONTRACTS:-}}" CODEX_HOME="$CODEX_ROOT" ./setup --host codex) 2>&1 1>&3 )" || gstack_setup_rc=$?; } 3>&1
       if [ "$gstack_setup_rc" -ne 0 ]; then
         echo "  [gstack] WARNING: gstack setup failed (exit $gstack_setup_rc), so gstack skills may be missing: $(printf '%s\n' "$gstack_setup_err" | grep -v '^[[:space:]]*$' | tail -n 3 | tr '\n' ' ')"
       fi
@@ -1952,7 +1967,7 @@ if [ "$SKIP_GSTACK" = "0" ]; then
 fi
 
 # ── 2e. Upstream: archify (diagram skill) ──
-# Tag-pinned (v3.3.4), not branch-tracked: the skill's renderer CLI and schema
+# Tag-pinned (v3.4.0), not branch-tracked: the skill's renderer CLI and schema
 # shapes are what boss.toml routes to, so it moves on a deliberate bump only.
 # The installable unit is the repo's top-level archify/ directory (the same one
 # `npx skills add tt-a1i/archify -g` installs); the rest of the repo is docs,

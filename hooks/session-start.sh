@@ -167,10 +167,11 @@ if [ "$_vc_today" != "$_vc_last" ]; then
   fi
 fi
 
-# 11. Learning loop: review the sessions that ended since the last start
-# (Codex has no SessionEnd; Stop marks them), then surface at most two pending
-# suggestions as [Learn] lines. The CLI also re-renders the learned section of
-# ~/.codex/AGENTS.md and runs the weekly curate.
+# 11. Learning loop: record learned-skill use in the sessions that ended since
+# the last start (Codex has no SessionEnd; Stop marks them), then surface at
+# most two pending suggestions as [Learn] lines. The CLI also mirrors rules
+# my-claude approved into ~/.codex/learned-rules, re-renders the learned
+# section of ~/.codex/AGENTS.md and runs the weekly curate.
 _learn_msg=""
 if command -v node >/dev/null 2>&1 && [ -f "$_hook_dir/learning-cli.js" ]; then
   node "$_hook_dir/learning-review.js" pending >/dev/null 2>&1 || true

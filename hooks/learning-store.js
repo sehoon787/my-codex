@@ -10,7 +10,8 @@
 //   ~/.config/agent-harness/learned-archive/            files moved out by curate/rollback
 // Approved files live only in the user-owned layer, which install.sh never
 // manages:
-//   ~/.codex/learned-rules/learned-*.md   one file per approved rule
+//   ~/.codex/learned-rules/learned-*.md   one file per approved rule (also the
+//                                         copies of rules my-claude approved)
 //   ~/.codex/skills/learned-*/SKILL.md    approved workflows (Codex loads these)
 // Codex has no instruction-rules directory (~/.codex/rules/ holds execpolicy
 // .rules files), so the live rules are rendered into a marked section at the
@@ -30,6 +31,8 @@ const LEGACY_HARNESS = 'claude';
 const MAX_PENDING = 5;
 const MAX_ACTIVE_ITEMS = 20;
 const LEARNED_PREFIX = 'learned-';
+// Harnesses an approved rule is shared with (see sharesWith).
+const SHARED_TARGETS = ['claude', 'codex'];
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 function learningPaths(home) {
@@ -54,16 +57,6 @@ function iso(now) {
 }
 
 // ---------------------------------------------------------------- keys
-
-// Case, punctuation, and spacing never make two suggestions different.
-function normalizeText(text) {
-  return String(text || '').toLowerCase().replace(/[\p{P}\p{S}]+/gu, ' ').replace(/\s+/g, ' ').trim();
-}
-
-function suggestionKey(s) {
-  if (s.kind === 'skill') return `skill:${(s.steps || []).map((st) => st.id).join('>')}`;
-  return `rule:${normalizeText(s.text)}`;
-}
 
 // ASCII words joined by '-', cut at a word boundary within maxLen.
 function slugify(text, maxLen) {
@@ -90,11 +83,6 @@ function writeSuggestions(home, rows) {
   adoption.writeJsonl(learningPaths(home).suggestions, rows);
 }
 
-function nextSuggestionId(rows) {
-  const n = rows.reduce((max, s) => Math.max(max, parseInt(String(s.id).slice(1), 10) || 0), 0);
-  return `L${n + 1}`;
-}
-
 // ---------------------------------------------------------------- items
 
 function readState(home) {
@@ -103,30 +91,70 @@ function readState(home) {
   return { items, last_curate_at: (j && j.last_curate_at) || null };
 }
 
+// Refuses to replace a state file that exists but cannot be read: writing
+// from the empty state it reads as would erase every item.
 function writeState(home, state) {
-  adoption.writeJson(learningPaths(home).items, state);
+  const file = learningPaths(home).items;
+  if (exists(file) && !stateReadable(home)) throw new Error(`${file} is unreadable; fix or move it first`);
+  adoption.writeJson(file, state);
 }
 
 function exists(p) {
   try { fs.statSync(p); return true; } catch { return false; }
 }
 
-// Items that count toward the cap: not archived, file still in place.
-function liveItems(state) {
-  return Object.values(state.items).filter((it) => isOurs(it) && it.status !== 'archived' && exists(it.path));
+// False when the state file is missing, unparseable, or has no items object.
+// Nothing may be swept or re-rendered from state we could not read.
+function stateReadable(home) {
+  const j = adoption.readJson(learningPaths(home).items, null);
+  return !!j && !!j.items && typeof j.items === 'object';
+}
+
+// A rule item approved by either harness that lists this harness in `targets`.
+// Items without `targets` are never shared.
+function sharesWith(item) {
+  return !!item && item.kind === 'rule' && Array.isArray(item.targets) && item.targets.includes(HARNESS);
+}
+
+// Items this harness shows and manages: its own, plus shared rules.
+function isVisible(item) {
+  return isOurs(item) || sharesWith(item);
+}
+
+// This harness's copy of a rule: the approving harness's file for its own
+// items, the mirrored file in learned-rules/ for the other's.
+function itemFile(home, item) {
+  return isOurs(item) ? item.path : path.join(learningPaths(home).rulesDir, `${item.slug}.md`);
+}
+
+// Items that count toward the cap, once each: not archived, file in place.
+function liveItems(state, home) {
+  return Object.values(state.items).filter((it) => isVisible(it) && it.status !== 'archived' && exists(itemFile(home, it)));
 }
 
 function mtimeOf(p) {
   try { return fs.statSync(p).mtimeMs; } catch { return 0; }
 }
 
-// Latest sign of use: approval, a recorded use ($learned-* skill use, the same
-// correction repeated), a ledger event for the skill, or an edit to the file.
+// Latest sign of use: approval, a recorded use ($learned-* skill use), a
+// ledger event for the skill, or an edit to the file.
 function lastUseMs(item, ledgerEvents) {
   const file = item.kind === 'skill' ? path.join(item.path, 'SKILL.md') : item.path;
   const times = [Date.parse(item.approved_at), Date.parse(item.last_used_at), mtimeOf(file)];
   for (const e of ledgerEvents || []) if (String(e.id).replace(/^\$/, '') === item.slug) times.push(Date.parse(e.ts));
   return Math.max(0, ...times.filter(Number.isFinite));
+}
+
+// The file's text when it carries the learning loop's provenance for this
+// slug (frontmatter, `source: learning-loop`, `# Learned rule: <slug>`), else
+// null: any other file is the user's own.
+function ownedRule(file, slug) {
+  try {
+    const t = fs.readFileSync(file, 'utf8');
+    return t.startsWith('---') && t.includes('\nsource: learning-loop\n') && t.includes(`\n# Learned rule: ${slug}\n`) ? t : null;
+  } catch {
+    return null;
+  }
 }
 
 // ---------------------------------------------------------------- AGENTS.md
@@ -175,14 +203,16 @@ function stripAgentsSection(text) {
 // Re-render the learned section from the live rule files, always last in
 // ~/.codex/AGENTS.md. Everything outside the section is kept byte for byte,
 // and the file is written through (mode kept) only when the text changes.
-// No live rules -> no section. Returns true when the file changed.
+// No live rules -> no section. An unreadable state file changes nothing.
+// Returns true when the file changed.
 function syncAgentsSection(home) {
+  if (!stateReadable(home)) return false;
   const p = learningPaths(home);
   const state = readState(home);
   const rules = Object.values(state.items)
-    .filter((it) => isOurs(it) && it.kind === 'rule' && it.status !== 'archived' && exists(it.path))
+    .filter((it) => isVisible(it) && it.kind === 'rule' && it.status !== 'archived' && exists(itemFile(home, it)) && (isOurs(it) || ownedRule(itemFile(home, it), it.slug)))
     .sort((a, b) => String(a.approved_at).localeCompare(String(b.approved_at)) || a.slug.localeCompare(b.slug))
-    .map((it) => ({ slug: it.slug, line: ruleLine(fs.readFileSync(it.path, 'utf8')) }))
+    .map((it) => ({ slug: it.slug, line: ruleLine(fs.readFileSync(itemFile(home, it), 'utf8')) }))
     .filter((r) => r.line);
   let current = null;
   try { current = fs.readFileSync(p.agentsMd, 'utf8'); } catch { /* no AGENTS.md yet */ }
@@ -245,23 +275,26 @@ module.exports = {
   LEARNED_PREFIX,
   MAX_ACTIVE_ITEMS,
   MAX_PENDING,
+  SHARED_TARGETS,
   audit,
   exists,
   iso,
   isOurs,
+  isVisible,
+  itemFile,
   lastUseMs,
   learningPaths,
   liveItems,
   moveBack,
   moveToArchive,
-  nextSuggestionId,
-  normalizeText,
+  ownedRule,
   readAudit,
   readState,
   readSuggestions,
+  sharesWith,
   slugify,
+  stateReadable,
   stripAgentsSection,
-  suggestionKey,
   syncAgentsSection,
   writeAtomic,
   writeState,

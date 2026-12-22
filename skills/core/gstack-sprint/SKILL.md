@@ -16,9 +16,9 @@ gstack-sprint wraps the 3-Phase Sprint workflow (design→execute→review) as a
 </Use_When>
 
 <Do_Not_Use_When>
-- Pure design/planning/idea review without implementation → use /office-hours or /plan-ceo-review directly
+- Pure design/planning/idea review without implementation → use the `designer` agent, `brainstorming`, or `momus` directly
 - Architecture intent type (design only, no build)
-- "just design it", "just plan it", "review my idea" — these route to /office-hours or /plan-ceo-review
+- "just design it", "just plan it", "review my idea" — these route to `brainstorming`, `prometheus` or `momus`
 - Single-purpose requests: code review → /review, QA → /qa, deploy → /gstack-ship
 - Trivial fixes, research, documentation
 </Do_Not_Use_When>
@@ -44,7 +44,7 @@ gstack-sprint enforces the three-phase contract: user-confirmed design → autom
    - Save path: `.briefing/plans/YYYY-MM-DD-<topic>.md`. Create the directory if it is missing.
    - Execution method: Phase 2 of this skill. `writing-plans` must save the plan and return its path. It must not ask which execution approach to use, and it must not ask the user to review the plan: the approval gate in step 5 replaces both questions.
 
-   The plan lists small tasks with exact file paths, test-first steps, a verification command for each task, and the dependencies between tasks. `/plan-ceo-review`, `/plan-eng-review` and `/autoplan` are optional extra reviews: run one only when the user asks for it.
+   The plan lists small tasks with exact file paths, test-first steps, a verification command for each task, and the dependencies between tasks. `/plan-eng-review` is an optional extra review: run it only when the user asks for it.
 
 4. **Plan review**: call the `momus` advisor on the plan file. Fix its blocking issues in the plan, for at most two rounds, then append the final momus verdict to the plan file.
 
@@ -116,7 +116,7 @@ gstack-sprint enforces the three-phase contract: user-confirmed design → autom
 7. **If "approved"**: Suggest next steps — `/gstack-ship` from the Phase 2 worktree, or the `finishing-a-development-branch` skill, so the branch and the worktree are not left unmerged. Do not proceed autonomously.
 
 8. **Optional follow-up chain** (present as options, do not auto-invoke):
-   - /land-and-deploy → /canary → /document-release → /retro
+   - /land-and-deploy → /canary → /document-release
 
 9. **Fallback** (gstack not installed): Read the implemented files directly, compare them against what step 1 loaded (the plan file, or the original request when there is no plan file), and present the comparison to the user for their review.
 

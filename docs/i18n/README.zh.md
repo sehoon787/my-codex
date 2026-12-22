@@ -9,13 +9,13 @@
 # my-codex
 
 ![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)
-![Agents](https://img.shields.io/badge/agents-19_core_%2B_17_opt--in-blue)
-![Skills](https://img.shields.io/badge/skills-30_default_%2F_110_installed-purple)
+![Agents](https://img.shields.io/badge/agents-20_core_%2B_17_opt--in-blue)
+![Skills](https://img.shields.io/badge/skills-29_default_%2F_53_installed-purple)
 ![MCP](https://img.shields.io/badge/MCP-5-green)
 ![Auto Sync](https://img.shields.io/badge/upstream_sync-every_3_days-brightgreen)
 
 **面向 Codex CLI 的一体化 Agent 框架。**
-**安装一次，19 个核心 Agent 即刻可用。**
+**安装一次，20 个核心 Agent 即刻可用。**
 
 Boss 在运行时发现每一个 Agent、Skill 和 MCP 工具，<br>
 再通过 `spawn_agent` 把任务路由给合适的专家。无需配置文件，无需样板代码。
@@ -43,7 +43,7 @@ rm -rf /tmp/my-codex
 ```
 
 默认安装只暴露精简的 Skill 集合，这是有意为之：Codex 在超出 Skill 预算后会截断
-Skill 描述，因此默认的 `core` 配置只向 Codex 展示已安装的 110 个 Skill 条目中的 30 个，
+Skill 描述，因此默认的 `core` 配置只向 Codex 展示已安装的 53 个 Skill 条目中的 29 个，
 其余的只需一个参数即可开启：
 
 ```bash
@@ -80,9 +80,9 @@ my-codex 所依托的每一个项目、它带来的能力，以及它的引入�
 
 | # | 项目 | my-codex 取用的内容 | 引入方式 |
 |---|------|---------------------|----------|
-| 1 | <img src="https://github.com/affaan-m.png?size=32" width="20" height="20" align="center"/> **[everything-claude-code](https://github.com/affaan-m/everything-claude-code)** — affaan-m | 61 个白名单 Skill：技术栈模式（TypeScript、React、Python/Django/FastAPI、Spring Boot/Kotlin、SQL/Redis/Prisma、Docker/Kubernetes）、AI 与 Agent 工程，以及上手引导、代码导览、ADR 等通用代码库工具。Claude Code 专有内容已剥离，18 个 Web/UI Skill 车道不在默认安装中。 | 子模块 `upstream/ecc`；`install.sh` 只复制 `scripts/skill-allowlists.sh` 中列出的名称 |
-| 2 | <img src="https://github.com/garrytan.png?size=32" width="20" height="20" align="center"/> **[gstack](https://github.com/garrytan/gstack)** — garrytan | 29 个冲刺流程 Skill 条目 —— 浏览器 QA（`qa`）、范围漂移代码评审（`review`）、以及完整的计划 → 评审 → 发布流程 —— 外加已编译的 Playwright 浏览器守护进程。 | 子模块 `upstream/gstack`，内置到 `~/.codex/vendor/gstack`，在那里用 bun 运行它自己的 `./setup --host codex`，并在 `~/.codex/skills/` 下创建 28 个符号链接中的 26 个（25 个白名单名称加 `gstack-upgrade`），与 `gstack` 根路由器目录并列；另外两个 `codex` 和 `hackernews-frontpage` 由 `install.sh` 自己链接；被它取代的 7 个 ECC Skill（`benchmark`、`canary-watch`、`safety-guard`、`browser-qa`、`verification-loop`、`security-review`、`design-system`）会被移除，只保留 gstack 版本可路由 |
-| 3 | <img src="https://github.com/Yeachan-Heo.png?size=32" width="20" height="20" align="center"/> **[oh-my-codex](https://github.com/Yeachan-Heo/oh-my-codex)** — Yeachan Heo | 7 个白名单工作型 Agent：`executor`、`planner`、`architect`、`test-engineer`、`security-reviewer`、`code-reviewer`、`debugger`。其余提示词与 Skill 与本仓库已有的 Agent 重复，因此刻意不安装。 | 子模块 `upstream/omx`；`scripts/md-to-toml.sh` 把白名单提示词从 Markdown 转换为 `~/.codex/agents/*.toml` |
+| 1 | <img src="https://github.com/affaan-m.png?size=32" width="20" height="20" align="center"/> **[everything-claude-code](https://github.com/affaan-m/everything-claude-code)** — affaan-m | 14 个白名单 Skill：编码规范、API 设计、ADR、代码库上手引导与代码导览、文档查询、深度研究与搜索、提示词优化、安全扫描、回归测试、点击路径审计、六边形架构与上下文预算。Claude Code 专有内容已剥离，18 个 Web/UI Skill 车道不在默认安装中。 | 子模块 `upstream/ecc`；`install.sh` 只复制 `scripts/skill-allowlists.sh` 中列出的名称 |
+| 2 | <img src="https://github.com/garrytan.png?size=32" width="20" height="20" align="center"/> **[gstack](https://github.com/garrytan/gstack)** — garrytan | 19 个冲刺流程 Skill 条目 —— 浏览器 QA（`qa`）、范围漂移代码评审（`review`）、以及完整的计划 → 评审 → 发布流程 —— 外加已编译的 Playwright 浏览器守护进程。 | 子模块 `upstream/gstack`，内置到 `~/.codex/vendor/gstack`，在那里用 bun 运行它自己的 `./setup --host codex`，并在 `~/.codex/skills/` 下创建 18 个符号链接中的 16 个（15 个白名单名称加 `gstack-upgrade`），与 `gstack` 根路由器目录并列；另外两个 `codex` 和 `hackernews-frontpage` 由 `install.sh` 自己链接；被它取代的 7 个 ECC Skill（`benchmark`、`canary-watch`、`safety-guard`、`browser-qa`、`verification-loop`、`security-review`、`design-system`）会被移除，只保留 gstack 版本可路由 |
+| 3 | <img src="https://github.com/Yeachan-Heo.png?size=32" width="20" height="20" align="center"/> **[oh-my-codex](https://github.com/Yeachan-Heo/oh-my-codex)** — Yeachan Heo | 8 个白名单工作型 Agent：`executor`、`planner`、`architect`、`test-engineer`、`security-reviewer`、`code-reviewer`、`debugger`、`designer`。其余提示词与 Skill 与本仓库已有的 Agent 重复，因此刻意不安装。 | 子模块 `upstream/omx`；`scripts/md-to-toml.sh` 把白名单提示词从 Markdown 转换为 `~/.codex/agents/*.toml` |
 | 4 | <img src="https://github.com/obra.png?size=32" width="20" height="20" align="center"/> **[superpowers](https://github.com/obra/superpowers)** — Jesse Vincent | 14 个开发流程 Skill：头脑风暴、系统化调试、测试驱动开发、计划编写与执行、worktree 操作、代码评审礼仪。不取用任何 Agent —— 它唯一的 `code-reviewer` 提示词与 oh-my-codex 的重叠。 | 子模块 `upstream/superpowers`；15 个 Skill 目录中，除与 Boss 委派路径重复的 `dispatching-parallel-agents` 外全部安装 |
 | 5 | <img src="https://github.com/tt-a1i.png?size=32" width="20" height="20" align="center"/> **[archify](https://github.com/tt-a1i/archify)** — tt-a1i | 1 个图表 Skill，把架构、工作流、时序、数据流和生命周期描述变成一个自包含 HTML 文件，内含内联 SVG、明暗主题切换以及 PNG/JPEG/WebP/SVG 导出。 | 子模块 `upstream/archify`，锁定在标签 `v3.3.4`，因此同步任务不会动它；只把仓库顶层的 `archify/` 目录复制到 `~/.codex/skills/archify`，安装时不会执行 `npx skills add` |
 | 6 | <img src="https://github.com/VoltAgent.png?size=32" width="20" height="20" align="center"/> **[awesome-codex-subagents](https://github.com/VoltAgent/awesome-codex-subagents)** — VoltAgent | 17 个 Codex 原生 TOML Agent，以两个可选包 `data-ai`（13）和 `llmops`（4）提供。全新安装不会启用任何一个包。 | 以 MIT 归属内置到 `codex-agents/packs/` 并安装到 `~/.codex/agent-packs/`；子模块已于 2026-07-27 移除。用 `~/.codex/bin/my-codex-packs enable data-ai` 或 `install.sh --profile dev` 启用 |
@@ -129,7 +129,7 @@ Boss 会把每个请求沿优先级链依次处理，直到找到最合适的匹
 |-----------|-------|----------|
 | 顶层编排 | `gpt-6.2-sol` (xhigh) | Boss，以及默认的主会话 |
 | 深度分析、架构、评审 | `gpt-6.3-astra` | Oracle、Prometheus、Sisyphus、Hephaestus、Atlas、Metis、Momus、Tracer、academic-english-editor、architect、planner、code-reviewer、security-reviewer |
-| 标准实现 | `gpt-6.2-sol` | Librarian、Multimodal-Looker、executor、test-engineer、debugger，以及 17 个包 Agent 中的 15 个 |
+| 标准实现 | `gpt-6.2-sol` | Librarian、Multimodal-Looker、executor、test-engineer、debugger、designer，以及 17 个包 Agent 中的 15 个 |
 | 快速查询、轻量分析 | `gpt-6-luna` | data-analyst、prompt-regression-tester |
 
 仅当 `~/.codex/config.toml` 未设置顶层 `model` 时，才会写入主会话默认值；已有的值保持不变。Oracle、Metis 和 Momus 组成 Boss 的只读 **Advisor Group**，运行在 `gpt-6.3-astra` 上：Oracle 负责架构权衡和未查明的根因，Metis 负责含糊的请求，Momus 负责计划执行前的审查。若顾问遇到用量上限，Boss 会用 `gpt-6.2-sol` 重试一次并告知用户。
@@ -138,13 +138,13 @@ Boss 会把每个请求沿优先级链依次处理，直到找到最合适的匹
 
 ### 推理强度层级
 
-模型选择决定由*哪个*大脑执行任务，而同一个 TOML 中紧挨 `model` 的 `model_reasoning_effort` 决定它*思考多深*。Boss、academic-english-editor 和 10 个 OMO Agent 在 `codex-agents/` 下已提交的文件中直接声明，7 个 oh-my-codex 工作型 Agent 在转换时从 `scripts/md-to-toml.sh` 的角色表取值，而包 Agent 各自携带自己的取值：
+模型选择决定由*哪个*大脑执行任务，而同一个 TOML 中紧挨 `model` 的 `model_reasoning_effort` 决定它*思考多深*。Boss、academic-english-editor 和 10 个 OMO Agent 在 `codex-agents/` 下已提交的文件中直接声明，8 个 oh-my-codex 工作型 Agent 在转换时从 `scripts/md-to-toml.sh` 的角色表取值，而包 Agent 各自携带自己的取值：
 
 | 推理强度 | Agent |
 |--------|--------|
 | `xhigh` | Boss、Oracle、Prometheus、academic-english-editor、architect |
 | `high` | Sisyphus、Hephaestus、Atlas、Metis、Momus、Tracer、planner、code-reviewer、security-reviewer，以及 17 个包 Agent 中的 15 个 |
-| `medium` | Librarian、Multimodal-Looker、executor、test-engineer、debugger、data-analyst、prompt-regression-tester |
+| `medium` | Librarian、Multimodal-Looker、executor、test-engineer、debugger、designer、data-analyst、prompt-regression-tester |
 
 ### 三阶段冲刺工作流
 
@@ -176,10 +176,10 @@ Boss 会为每个有实际工作的回合 —— 编辑了文件、产生提交/
 
 | 类别 | 数量 | 来源 |
 |----------|------:|--------|
-| **核心 Agent**（始终加载） | 19 | Core 2 + OMO 10 + OMX 7 |
+| **核心 Agent**（始终加载） | 20 | Core 2 + OMO 10 + OMX 8 |
 | **Agent 包**（可选，默认全部不启用） | 17 | 2 个内置类别：data-ai 13 + llmops 4 |
-| **暴露的 Skill**（默认 `core` 配置） | 30 | 始终开启的集合；其余只需一个车道参数即可加入 |
-| **已安装的 Skill**（`~/.codex/skills/` 下的条目） | 110 | ECC 61 · gstack 29 · Superpowers 14 · Core 5 · archify 1 |
+| **暴露的 Skill**（默认 `core` 配置） | 29 | 始终开启的集合；其余只需一个车道参数即可加入 |
+| **已安装的 Skill**（`~/.codex/skills/` 下的条目） | 53 | ECC 14 · gstack 19 · Superpowers 14 · Core 5 · archify 1 |
 | **MCP 服务器** | 5 | Context7、Exa、grep.app、Serena、Headroom |
 | **config.toml** | 1 | my-codex |
 | **AGENTS.md** | 1 | my-codex |
@@ -215,7 +215,7 @@ Boss 会为每个有实际工作的回合 —— 编辑了文件、产生提交/
 </details>
 
 <details>
-<summary><strong>OMX Agent —— 专家工作者 (7)</strong></summary>
+<summary><strong>OMX Agent —— 专家工作者 (8)</strong></summary>
 
 | Agent | 沙箱 | 职责 | 来源 |
 |-------|---------|------|--------|
@@ -226,6 +226,7 @@ Boss 会为每个有实际工作的回合 —— 编辑了文件、产生提交/
 | security-reviewer | read-only | 安全分析 | oh-my-codex |
 | code-reviewer | read-only | 聚焦式代码评审 | oh-my-codex |
 | debugger | workspace-write | 根因分析 | oh-my-codex |
+| designer | workspace-write | UI/UX 设计与实现 | oh-my-codex |
 
 </details>
 
@@ -242,17 +243,17 @@ Boss 会为每个有实际工作的回合 —— 编辑了文件、产生提交/
 </details>
 
 <details>
-<summary><strong>Skill —— 默认暴露 30 个，来自 5 个来源共安装 110 个</strong></summary>
+<summary><strong>Skill —— 默认暴露 29 个，来自 5 个来源共安装 53 个</strong></summary>
 
 | 来源 | 已安装 | 主要 Skill |
 |--------|------:|------------|
-| everything-claude-code | 61 | coding-standards, python-testing, api-design, deep-research |
-| gstack | 29 | /qa, /review, /gstack-ship, /office-hours |
+| everything-claude-code | 14 | coding-standards, api-design, deep-research, security-scan |
+| gstack | 19 | /qa, /review, /gstack-ship, /canary |
 | superpowers | 14 | brainstorming, systematic-debugging, TDD, writing-plans |
 | [my-codex Core](https://github.com/sehoon787/my-codex) | 5 | boss-advanced, boss-briefing, briefing-vault, gstack-sprint, academic-english-polish |
 | archify | 1 | archify（架构 / 工作流 / 时序 / 数据流 / 生命周期图） |
 
-gstack 的条目是 `gstack` 根路由器目录，加上 28 个符号链接。其中 26 个指向 `~/.codex/vendor/gstack/.agents/skills/`，由 gstack 自己的 `./setup` 创建：`GSTACK_SKILL_ALLOWLIST` 的全部 25 个，再加上它始终安装的 `gstack-upgrade`。另外两个由 `install.sh` 自己链接：`codex` 指向 `~/.codex/vendor/gstack/codex`，`hackernews-frontpage` 指向 `~/.codex/vendor/gstack/browser-skills/hackernews-frontpage`，`./setup` 对二者都没有引用。28 个全部在受管目录中，因此没有「仅链接」的条目，每个都可以由 `core` 或某条车道暴露。110 个条目中 82 个是真实目录、28 个是上述符号链接；`find ~/.codex/skills -name SKILL.md | wc -l` 在没有 `-L` 时不会跟随链接，因此返回 85。无论启用哪个配置，Skill 文件都保持安装状态，变化的只是暴露范围。参见 [Skill 配置与车道](#skill-配置与车道)。
+gstack 的条目是 `gstack` 根路由器目录，加上 18 个符号链接。其中 16 个指向 `~/.codex/vendor/gstack/.agents/skills/`，由 gstack 自己的 `./setup` 创建：`GSTACK_SKILL_ALLOWLIST` 的全部 15 个，再加上它始终安装的 `gstack-upgrade`。另外两个由 `install.sh` 自己链接：`codex` 指向 `~/.codex/vendor/gstack/codex`，`hackernews-frontpage` 指向 `~/.codex/vendor/gstack/browser-skills/hackernews-frontpage`，`./setup` 对二者都没有引用。18 个全部在受管目录中，因此没有「仅链接」的条目，每个都可以由 `core` 或某条车道暴露。53 个条目中 35 个是真实目录、18 个是上述符号链接；`find ~/.codex/skills -name SKILL.md | wc -l` 在没有 `-L` 时不会跟随链接，因此返回 38。无论启用哪个配置，Skill 文件都保持安装状态，变化的只是暴露范围。参见 [Skill 配置与车道](#skill-配置与车道)。
 
 </details>
 
@@ -423,7 +424,7 @@ headroom install apply --profile agent-harness-shared --preset persistent-servic
 | **三阶段冲刺** | 设计（交互式）→ 执行（通过 executing-plans 自主）→ 评审（与计划交互式对照） |
 | **Agent 层级优先** | core > omo > omx > 可选包 的去重顺序。若包内 Agent 与已安装 Agent 重名则跳过。最专精的 Agent 胜出。 |
 | **成本优化** | 由单一文件（`scripts/model-tiers.sh`）管理的三档模型，应用于安装脚本提供的全部 35 个 Agent |
-| **Skill 暴露配置** | 一份 210 条目的目录，默认暴露 30 条、13 条可选车道，并支持快照与回滚 —— 让 Skill 预算花在这次会话真正需要的地方 |
+| **Skill 暴露配置** | 一份 153 条目的目录，默认暴露 29 条、11 条可选车道，并支持快照与回滚 —— 让 Skill 预算花在这次会话真正需要的地方 |
 | **简报信号** | 包装器/会话日志填充 `.briefing/agents/agent-log.jsonl`、每日汇总以及路由/画像提示 |
 | **Smart Packs** | 通过项目类型检测，在会话开始时推荐相关的 Agent 包 |
 | **Agent 包系统** | 通过 `--profile` 和 `my-codex-packs` 助手按需启用领域专家 |
@@ -452,19 +453,17 @@ headroom install apply --profile agent-harness-shared --preset persistent-servic
 
 ### Skill 配置与车道
 
-my-claude 安装一份固定白名单；my-codex 则先安装 110 个 Skill 条目，再控制其中有多少真正呈现给 Codex。Codex 在超出 Skill 预算后会截断 Skill 描述，因此一份没有重点的目录会让每条描述都变得不那么有用。当所有捆绑 Skill 来源都被选中时，全新安装的默认配置 `core` 暴露 30 个 Skill，各车道在其之上叠加：
+my-claude 安装一份固定白名单；my-codex 则先安装 53 个 Skill 条目，再控制其中有多少真正呈现给 Codex。Codex 在超出 Skill 预算后会截断 Skill 描述，因此一份没有重点的目录会让每条描述都变得不那么有用。当所有捆绑 Skill 来源都被选中时，全新安装的默认配置 `core` 暴露 29 个 Skill，各车道在其之上叠加：
 
 | 配置 / 车道 | 新增内容 | 数量 | 启用方式 |
 |----------------|--------------|------:|---------------|
 | `core` | 始终开启的集合：my-codex 核心 Skill、superpowers 开发流程车道、gstack 发布/QA/评审路由器，以及 ECC 规范 | 29 | 默认；用 `--skill-profile=core` 回到该配置 |
 | `legacy` | 迁移前的暴露范围；当 `--skip-ecc`、`--skip-gstack`、`--skip-superpowers` 或 `--skip-archify` 省略了某个核心来源且未显式指定配置时自动选用 | 视情况 | `--skill-profile=legacy` |
-| `full` | 一次启用全部车道 —— 已安装的全部 110 个条目；目录共收录 210 个名称，尚未安装的会按需补齐。可能超出上下文预算 | 110 | `--skill-profile=full` 或 `--full-skills` |
-| `workflow-advanced` | 进阶规划、仓库操作与 worktree 工作流 | 13 | `--skills=workflow-advanced` |
-| `qa-operations` | QA、浏览器检查、发布、部署与运维安全 | 20 | `--skills=qa-operations` |
-| `ai-engineering` | Agent 系统、评估、提示词、检索与 MCP | 18 | `--skills=ai-engineering` |
-| `backend-data` | 后端架构、数据库、缓存、容器与 API | 13 | `--skills=backend-data` |
-| `python` | Python、Django、FastAPI 的实现与测试 | 9 | `--skills=python` |
-| `jvm` | Java、Kotlin、JPA、Spring 的实现与测试 | 11 | `--skills=jvm` |
+| `full` | 一次启用全部车道 —— 已安装的全部 53 个条目；目录共收录 153 个名称，尚未安装的会按需补齐。可能超出上下文预算 | 53 | `--skill-profile=full` 或 `--full-skills` |
+| `workflow-advanced` | 进阶规划、仓库操作与 worktree 工作流 | 5 | `--skills=workflow-advanced` |
+| `qa-operations` | QA、浏览器检查、发布、部署与运维安全 | 14 | `--skills=qa-operations` |
+| `ai-engineering` | Agent 系统、评估、提示词、检索与 MCP | 7 | `--skills=ai-engineering` |
+| `backend-data` | 后端架构、数据库、缓存、容器与 API | 2 | `--skills=backend-data` |
 | `web` | Web 框架、无障碍、性能与端到端测试 | 18 | `--skills=web` |
 | `mobile` | Android、Flutter、Swift、SwiftUI 工程 | 9 | `--skills=mobile` |
 | `other-languages` | C++、Go、Laravel、Perl、Rust 工程 | 13 | `--skills=other-languages` |
@@ -481,10 +480,10 @@ my-claude 安装一份固定白名单；my-codex 则先安装 110 个 Skill 条�
 my-codex-skills list                     # 所有目录条目及其车道
 my-codex-skills status                   # 当前配置与已启用车道
 my-codex-skills doctor                   # 报告目录/状态漂移
-my-codex-skills enable python web        # 增加车道
+my-codex-skills enable ai-engineering web        # 增加车道
 my-codex-skills disable web              # 移除车道
 my-codex-skills set-profile core         # core | legacy | full
-my-codex-skills source benchmark gstack  # 当两个来源提供同名 Skill 时选择其一
+my-codex-skills source review gstack  # 当两个来源提供同名 Skill 时选择其一
 my-codex-skills restore latest           # 回滚到快照
 ```
 

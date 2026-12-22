@@ -574,23 +574,27 @@ actual_skills=$(find "$TEST_HOME/.codex/skills" -name 'SKILL.md' | wc -l | tr -d
 
 
 
-# Post-dedup contract (2026-07-27): 19 auto-loaded agents (12 core/omo + 7 omx),
+# Post-dedup contract: 20 auto-loaded agents (12 core/omo + 8 omx),
 # 17 vendored pack agents (data-ai 13 + llmops 4), packs disabled by default,
-# 105 allowlisted skills on a real install. In this sandboxed harness the
-# gstack network clone is unavailable, so assert a conservative physical floor.
+# 53 allowlisted skill entries on a real install (ECC 14, gstack 19,
+# superpowers 14, core 5, archify 1). In this sandboxed harness the gstack
+# network clone is unavailable, so assert a conservative physical floor.
 # Optional lane payloads are copied when first requested, then retained across
 # later profile changes and reinstalls.
 test "$actual_core" -ge 19
 test "$actual_active_pack_links" -eq 0
 test "$actual_packs" -eq 17
-test "$actual_skills" -ge 75
+test "$actual_skills" -ge 30
 test -f "$TEST_HOME/.codex/AGENTS.md"
 test -f "$TEST_HOME/.codex/agent-packs/data-ai/llm-architect.toml"
 # Allowlists (scripts/skill-allowlists.sh): kept entries land, dropped ones do not.
 test -f "$TEST_HOME/.codex/agents/executor.toml"
+test -f "$TEST_HOME/.codex/agents/designer.toml"
 test ! -e "$TEST_HOME/.codex/agents/analyst.toml"
 test ! -e "$TEST_HOME/.codex/agents/superpowers-code-reviewer.toml"
 test -f "$TEST_HOME/.codex/skills/api-design/SKILL.md"
+test ! -e "$TEST_HOME/.codex/skills/backend-patterns"
+test ! -e "$TEST_HOME/.codex/skills/python-patterns"
 test ! -e "$TEST_HOME/.codex/skills/laravel-patterns"
 test ! -e "$TEST_HOME/.codex/skills/react-patterns"
 test ! -e "$TEST_HOME/.codex/skills/vue-patterns"
@@ -738,9 +742,9 @@ grep -q '^compact_prompt = ' "$TEST_HOME/.codex/config.toml"
 test "$(grep -c '^compact_prompt = ' "$TEST_HOME/.codex/config.toml")" = "1"
 case "$(uname -s)" in
   MINGW*|MSYS*|CYGWIN*)
-    # Windows has no usable symlinks, so gstack's benchmark is copied by
-    # fix_windows_gstack_skill_aliases after the supersede sweep removes it.
-    test -f "$TEST_HOME/.codex/skills/benchmark/SKILL.md"
+    # gstack's benchmark was retired; the supersede sweep removes the ECC copy
+    # and nothing copies it back.
+    test ! -e "$TEST_HOME/.codex/skills/benchmark"
     # connect-chrome aliased open-gstack-browser, which is no longer allowlisted.
     test ! -e "$TEST_HOME/.codex/skills/connect-chrome"
     ;;
@@ -902,13 +906,24 @@ grep -qx 'skills/qa' "$TEST_HOME/.codex/.my-codex-manifest.txt"
 # A user who put a directory of their own, with a note, in place of the
 # installer's link at an allowlisted name. The manifest still lists the slot,
 # so nothing can tell it from the installer's own copy.
-user_retro="$TEST_HOME/.codex/skills/retro"
-grep -qx 'skills/retro' "$TEST_HOME/.codex/.my-codex-manifest.txt"
-test -L "$user_retro"
-rm "$user_retro"
-mkdir -p "$user_retro"
-cp "$generated_skills/gstack-retro/SKILL.md" "$user_retro/SKILL.md"
-printf 'my retro notes\n' > "$user_retro/user-notes.md"
+user_canary="$TEST_HOME/.codex/skills/canary"
+grep -qx 'skills/canary' "$TEST_HOME/.codex/.my-codex-manifest.txt"
+test -L "$user_canary"
+rm "$user_canary"
+mkdir -p "$user_canary"
+cp "$generated_skills/gstack-canary/SKILL.md" "$user_canary/SKILL.md"
+printf 'my canary notes\n' > "$user_canary/user-notes.md"
+
+# Retired skills (RETIRED_ECC_SKILLS, RETIRED_GSTACK_SKILLS): a copy an earlier
+# install listed in the manifest, and a gstack link nothing lists, must go; a
+# directory the user made under a retired name must stay.
+mkdir -p "$TEST_HOME/.codex/skills/backend-patterns" "$TEST_HOME/.codex/skills/python-patterns"
+printf -- '---\nname: backend-patterns\n---\n' > "$TEST_HOME/.codex/skills/backend-patterns/SKILL.md"
+printf -- '---\nname: python-patterns\n---\nmine\n' > "$TEST_HOME/.codex/skills/python-patterns/SKILL.md"
+printf 'skills/backend-patterns\n' >> "$TEST_HOME/.codex/.my-codex-manifest.txt"
+retired_autoplan="$TEST_HOME/.codex/skills/autoplan"
+ln -s "$generated_skills/gstack-autoplan" "$retired_autoplan"
+! grep -qx 'skills/autoplan' "$TEST_HOME/.codex/.my-codex-manifest.txt"
 
 # Earlier installs wrote auto_upgrade=true into gstack's legacy config.json.
 mkdir -p "$TEST_HOME/.gstack"
@@ -942,13 +957,24 @@ test ! -L "$TEST_HOME/.codex/skills/gstack-qa"
 assert_generated_slot "$renamed_qa_alias" "$generated_skills/gstack-qa"
 
 # Both replaced slots differ from the generated skill, so each one is moved to
-# backups/ with a one-line notice instead of being deleted: the user's retro
+# backups/ with a one-line notice instead of being deleted: the user's canary
 # directory keeps its note there.
-retro_backup="$(find "$TEST_HOME/.codex/backups" -maxdepth 1 -name 'skill-retro-*' | head -n 1)"
-test -n "$retro_backup"
-test "$(cat "$retro_backup/user-notes.md")" = "my retro notes"
-test "$(grep -cF "skills/retro replaced by the generated skill; the previous copy is in $retro_backup" "$TMP_ROOT/reinstall.out")" = "1"
-assert_generated_slot "$user_retro" "$generated_skills/gstack-retro"
+canary_backup="$(find "$TEST_HOME/.codex/backups" -maxdepth 1 -name 'skill-canary-*' | head -n 1)"
+test -n "$canary_backup"
+test "$(cat "$canary_backup/user-notes.md")" = "my canary notes"
+test "$(grep -cF "skills/canary replaced by the generated skill; the previous copy is in $canary_backup" "$TMP_ROOT/reinstall.out")" = "1"
+assert_generated_slot "$user_canary" "$generated_skills/gstack-canary"
+test ! -e "$TEST_HOME/.codex/skills/backend-patterns"
+test ! -L "$retired_autoplan"
+test ! -e "$retired_autoplan"
+test "$(cat "$TEST_HOME/.codex/skills/python-patterns/SKILL.md")" = "$(printf -- '---\nname: python-patterns\n---\nmine')"
+# backend-patterns is in the manifest, so remove_manifest_paths deletes it first
+# and prints no retirement notice; only the unmanifested autoplan link gets one.
+grep -qF 'Retired skill removed: autoplan' "$TMP_ROOT/reinstall.out"
+! grep -qF 'Retired skill removed: python-patterns' "$TMP_ROOT/reinstall.out"
+! grep -qF 'skills/python-patterns' "$TEST_HOME/.codex/.my-codex-manifest.txt"
+# No leftover [[skills.config]] entry may name a retired skill.
+! grep -qE 'skills/(backend-patterns|autoplan|retro|office-hours)/' "$TEST_HOME/.codex/config.toml" || fail "config.toml still has a skills.config entry for a retired skill"
 qa_backup="$(find "$TEST_HOME/.codex/backups" -maxdepth 1 -name 'skill-qa-*' | head -n 1)"
 test -n "$qa_backup"
 test -f "$qa_backup/SKILL.md"

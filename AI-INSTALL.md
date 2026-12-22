@@ -1,7 +1,7 @@
 # my-codex AI Installation Guide
 
 You are an AI agent setting up a Codex CLI multi-agent orchestration environment.
-The bundle installs 19 auto-loaded agents, 17 opt-in pack agents (2 packs, disabled by default), 110 curated skill entries (30 exposed under the default `core` profile), and 5 MCP servers.
+The bundle installs 20 auto-loaded agents, 17 opt-in pack agents (2 packs, disabled by default), 53 curated skill entries (29 exposed under the default `core` profile), and 5 MCP servers.
 Agents and skills come from curated allowlists (`scripts/skill-allowlists.sh`), not bulk copies — the installed footprint is the allowlist, deduplicated by tier.
 Only 2-3 steps are needed.
 
@@ -94,11 +94,11 @@ through `install.sh` and its manifest, so a re-run always refreshes them — the
 separate stale-agent source to reconcile.
 
 This installs:
-- 19 core agents in `~/.codex/agents/` (always loaded by Codex CLI via `spawn_agent`): Core 2 + OMO 10 + OMX 7
+- 20 core agents in `~/.codex/agents/` (always loaded by Codex CLI via `spawn_agent`): Core 2 + OMO 10 + OMX 8
 - 2 opt-in agent packs in `~/.codex/agent-packs/` (`data-ai` 13, `llmops` 4), vendored from awesome-codex-subagents
 - `~/.codex/enabled-agent-packs.txt` with **no packs enabled** — opt in with `~/.codex/bin/my-codex-packs enable <pack>`
 - `~/.codex/enabled-skill-lanes.txt` with **no optional lane enabled** — add the 18 web/UI skills with `bash install.sh --skills=web`
-- 110 skill entries in `~/.codex/skills/` (ECC 61 · gstack 29 · superpowers 14 · my-codex core 5 · archify 1); the default `core` profile exposes 30 of them. 82 are directories and 28 are symlinks into the vendored gstack tree
+- 53 skill entries in `~/.codex/skills/` (ECC 14 · gstack 19 · superpowers 14 · my-codex core 5 · archify 1); the default `core` profile exposes 29 of them. 35 are directories and 18 are symlinks into the vendored gstack tree
 - gstack also cloned whole to `~/.codex/skills/gstack` as its canonical runtime tree
 - Global `AGENTS.md` instructions with Boss meta-orchestrator as default agent
 - `config.toml` with `multi_agent = true`
@@ -133,10 +133,10 @@ cp /tmp/my-codex/codex-agents/core/*.toml ~/.codex/agents/
 cp /tmp/my-codex/codex-agents/omo/*.toml ~/.codex/agents/
 
 # OMX worker agents (MD → TOML conversion; use install.sh for this)
-# install.sh converts only the 7 allowlisted lanes in $OMX_AGENT_ALLOWLIST
-# (executor planner architect test-engineer security-reviewer code-reviewer debugger).
+# install.sh converts only the 8 allowlisted lanes in $OMX_AGENT_ALLOWLIST
+# (executor planner architect test-engineer security-reviewer code-reviewer debugger designer).
 bash /tmp/my-codex/scripts/md-to-toml.sh /tmp/my-codex/upstream/omx/prompts /tmp/omx-toml 2>/dev/null
-for agent in executor planner architect test-engineer security-reviewer code-reviewer debugger; do
+for agent in executor planner architect test-engineer security-reviewer code-reviewer debugger designer; do
   cp "/tmp/omx-toml/$agent.toml" ~/.codex/agents/ 2>/dev/null
 done
 
@@ -155,7 +155,7 @@ done
 cp -R /tmp/my-codex/skills/core/* ~/.codex/skills/
 # ── archify (diagram skill; only the repo's archify/ directory is installed) ──
 cp -R /tmp/my-codex/upstream/archify/"$ARCHIFY_SKILL_SUBDIR" ~/.codex/skills/"$ARCHIFY_SKILL_NAME" 2>/dev/null
-# ── gstack (sprint-process harness, 26 skill entries) ──
+# ── gstack (sprint-process harness, 19 skill entries) ──
 GSTACK_DIR="$HOME/.codex/skills/gstack"
 if [ -d "$GSTACK_DIR/.git" ]; then
   (cd "$GSTACK_DIR" && git pull --ff-only 2>/dev/null || true)
@@ -274,10 +274,10 @@ echo "Enabled packs: $(grep -Ev '^(#|$)' ~/.codex/enabled-agent-packs.txt 2>/dev
 ```
 
 Expected:
-- Core agents: 19 (Core 2 + OMO 10 + OMX 7)
+- Core agents: 20 (Core 2 + OMO 10 + OMX 8)
 - Active packs: 0 (packs are opt-in)
 - Agent packs: 17 (data-ai 13 + llmops 4)
-- Skills: 85 on a clean install (more if personal skills were already present) — the installer counts `SKILL.md` files without following the 28 gstack symlinks; 110 entries exist under `~/.codex/skills/` for a clean install
+- Skills: 38 on a clean install (more if personal skills were already present) — the installer counts `SKILL.md` files without following the 18 gstack symlinks; 53 entries exist under `~/.codex/skills/` for a clean install
 - AGENTS.md: OK
 - config.toml: OK
 - Enabled packs: (empty)

@@ -82,7 +82,7 @@ map_sandbox_mode() {
 
 # Map an agent name to a role-based model + reasoning-effort override
 # (replaces map_model()'s tier-based lines entirely when it matches).
-# Applies to the 7 omx-allowlisted agents (scripts/skill-allowlists.sh
+# Applies to the 8 omx-allowlisted agents (scripts/skill-allowlists.sh
 # OMX_AGENT_ALLOWLIST), mirroring the Claude-side role tiering: workers run
 # sonnet-class/medium, advisors run opus-class/high, and architect runs
 # opus-class/xhigh for its deeper analysis role. Empty output means no
@@ -90,7 +90,7 @@ map_sandbox_mode() {
 map_role_override() {
   local n="$1"
   case "$n" in
-    executor|test-engineer|debugger)
+    executor|test-engineer|debugger|designer)
       echo "model = \"$MODEL_TIER_MEDIUM\""
       echo "model_reasoning_effort = \"medium\""
       ;;

@@ -9,13 +9,13 @@
 # my-codex
 
 ![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)
-![Agents](https://img.shields.io/badge/agents-19_core_%2B_17_opt--in-blue)
-![Skills](https://img.shields.io/badge/skills-30_default_%2F_110_installed-purple)
+![Agents](https://img.shields.io/badge/agents-20_core_%2B_17_opt--in-blue)
+![Skills](https://img.shields.io/badge/skills-29_default_%2F_53_installed-purple)
 ![MCP](https://img.shields.io/badge/MCP-5-green)
 ![Auto Sync](https://img.shields.io/badge/upstream_sync-every_3_days-brightgreen)
 
 **Codex CLI를 위한 올인원 에이전트 하네스.**
-**한 번 설치하면 핵심 에이전트 19개가 준비됩니다.**
+**한 번 설치하면 핵심 에이전트 20개가 준비됩니다.**
 
 Boss가 런타임에 모든 에이전트·스킬·MCP 도구를 탐색하고,<br>
 `spawn_agent`로 작업을 적합한 전문가에게 라우팅합니다. 설정도, 보일러플레이트도 없습니다.
@@ -43,8 +43,8 @@ rm -rf /tmp/my-codex
 ```
 
 기본 설치가 노출하는 스킬 집합이 적은 것은 의도된 설계입니다. Codex는 스킬
-예산을 넘어서면 스킬 설명을 잘라내므로, 기본 `core` 프로필은 설치된 스킬 항목 110개
-가운데 30개만 Codex에 보여 주고 나머지는 플래그 하나로 열어 둡니다:
+예산을 넘어서면 스킬 설명을 잘라내므로, 기본 `core` 프로필은 설치된 스킬 항목 53개
+가운데 29개만 Codex에 보여 주고 나머지는 플래그 하나로 열어 둡니다:
 
 ```bash
 bash install.sh --skills=web          # 웹/UI 레인 18개 추가
@@ -80,9 +80,9 @@ my-codex가 기반으로 삼는 모든 프로젝트와 그 기여 내용, 그리
 
 | # | 프로젝트 | my-codex가 가져오는 것 | 도입 방식 |
 |---|----------|------------------------|-----------|
-| 1 | <img src="https://github.com/affaan-m.png?size=32" width="20" height="20" align="center"/> **[everything-claude-code](https://github.com/affaan-m/everything-claude-code)** — affaan-m | 허용목록 스킬 61개: 스택 패턴(TypeScript, React, Python/Django/FastAPI, Spring Boot/Kotlin, SQL/Redis/Prisma, Docker/Kubernetes), AI·에이전트 엔지니어링, 온보딩·코드 투어·ADR 같은 범용 코드베이스 도구입니다. Claude Code 전용 콘텐츠는 제거되며, 웹/UI 스킬 18개 레인은 기본 설치에서 빠져 있습니다. | 서브모듈 `upstream/ecc`. `install.sh`는 `scripts/skill-allowlists.sh`에 허용된 이름만 복사합니다 |
-| 2 | <img src="https://github.com/garrytan.png?size=32" width="20" height="20" align="center"/> **[gstack](https://github.com/garrytan/gstack)** — garrytan | 스프린트 프로세스 스킬 항목 29개 — 브라우저 QA(`qa`), 범위 이탈을 보는 코드 리뷰(`review`), 계획 → 리뷰 → 배포 전체 흐름 — 과 컴파일된 Playwright 브라우저 데몬입니다. | 서브모듈 `upstream/gstack`. `~/.codex/vendor/gstack`에 두고 그 안에서 gstack 자체의 `./setup --host codex`를 bun으로 실행하며, `gstack` 루트 라우터 디렉터리와 함께 `~/.codex/skills/` 아래에 심볼릭 링크 28개 중 26개(허용목록 25개와 `gstack-upgrade`)를 만들고, 나머지 2개인 `codex`와 `hackernews-frontpage`는 `install.sh`가 직접 링크합니다. 이를 대체하는 ECC 스킬 7개(`benchmark`, `canary-watch`, `safety-guard`, `browser-qa`, `verification-loop`, `security-review`, `design-system`)는 제거되어 gstack 버전만 라우팅 대상으로 남습니다 |
-| 3 | <img src="https://github.com/Yeachan-Heo.png?size=32" width="20" height="20" align="center"/> **[oh-my-codex](https://github.com/Yeachan-Heo/oh-my-codex)** — Yeachan Heo | 허용목록 작업자 에이전트 7개: `executor`, `planner`, `architect`, `test-engineer`, `security-reviewer`, `code-reviewer`, `debugger`. 나머지 프롬프트와 스킬은 이 저장소가 이미 제공하는 에이전트와 중복되어 의도적으로 설치하지 않습니다. | 서브모듈 `upstream/omx`. `scripts/md-to-toml.sh`가 허용된 프롬프트를 Markdown에서 `~/.codex/agents/*.toml`로 변환합니다 |
+| 1 | <img src="https://github.com/affaan-m.png?size=32" width="20" height="20" align="center"/> **[everything-claude-code](https://github.com/affaan-m/everything-claude-code)** — affaan-m | 허용목록 스킬 14개: 코딩 표준, API 설계, ADR, 코드베이스 온보딩과 코드 투어, 문서 조회, 딥 리서치와 검색, 프롬프트 최적화, 보안 스캔, 회귀 테스트, 클릭 경로 감사, 헥사고날 아키텍처, 컨텍스트 예산입니다. Claude Code 전용 콘텐츠는 제거되며, 웹/UI 스킬 18개 레인은 기본 설치에서 빠져 있습니다. | 서브모듈 `upstream/ecc`. `install.sh`는 `scripts/skill-allowlists.sh`에 허용된 이름만 복사합니다 |
+| 2 | <img src="https://github.com/garrytan.png?size=32" width="20" height="20" align="center"/> **[gstack](https://github.com/garrytan/gstack)** — garrytan | 스프린트 프로세스 스킬 항목 19개 — 브라우저 QA(`qa`), 범위 이탈을 보는 코드 리뷰(`review`), 계획 → 리뷰 → 배포 전체 흐름 — 과 컴파일된 Playwright 브라우저 데몬입니다. | 서브모듈 `upstream/gstack`. `~/.codex/vendor/gstack`에 두고 그 안에서 gstack 자체의 `./setup --host codex`를 bun으로 실행하며, `gstack` 루트 라우터 디렉터리와 함께 `~/.codex/skills/` 아래에 심볼릭 링크 18개 중 16개(허용목록 15개와 `gstack-upgrade`)를 만들고, 나머지 2개인 `codex`와 `hackernews-frontpage`는 `install.sh`가 직접 링크합니다. 이를 대체하는 ECC 스킬 7개(`benchmark`, `canary-watch`, `safety-guard`, `browser-qa`, `verification-loop`, `security-review`, `design-system`)는 제거되어 gstack 버전만 라우팅 대상으로 남습니다 |
+| 3 | <img src="https://github.com/Yeachan-Heo.png?size=32" width="20" height="20" align="center"/> **[oh-my-codex](https://github.com/Yeachan-Heo/oh-my-codex)** — Yeachan Heo | 허용목록 작업자 에이전트 8개: `executor`, `planner`, `architect`, `test-engineer`, `security-reviewer`, `code-reviewer`, `debugger`, `designer`. 나머지 프롬프트와 스킬은 이 저장소가 이미 제공하는 에이전트와 중복되어 의도적으로 설치하지 않습니다. | 서브모듈 `upstream/omx`. `scripts/md-to-toml.sh`가 허용된 프롬프트를 Markdown에서 `~/.codex/agents/*.toml`로 변환합니다 |
 | 4 | <img src="https://github.com/obra.png?size=32" width="20" height="20" align="center"/> **[superpowers](https://github.com/obra/superpowers)** — Jesse Vincent | 개발 프로세스 스킬 14개: 브레인스토밍, 체계적 디버깅, 테스트 주도 개발, 계획 작성과 실행, worktree 운용, 코드 리뷰 예절입니다. 에이전트는 가져오지 않습니다 — 유일한 `code-reviewer` 프롬프트가 oh-my-codex 쪽과 겹치기 때문입니다. | 서브모듈 `upstream/superpowers`. 스킬 디렉터리 15개 중 Boss 위임 경로와 중복되는 `dispatching-parallel-agents`만 빼고 모두 설치합니다 |
 | 5 | <img src="https://github.com/tt-a1i.png?size=32" width="20" height="20" align="center"/> **[archify](https://github.com/tt-a1i/archify)** — tt-a1i | 아키텍처·워크플로·시퀀스·데이터 흐름·라이프사이클 설명을 인라인 SVG, 다크/라이트 전환, PNG/JPEG/WebP/SVG 내보내기를 갖춘 단일 자립형 HTML 파일로 만드는 다이어그램 스킬 1개입니다. | 서브모듈 `upstream/archify`, 태그 `v3.3.4`에 고정되어 동기화 작업이 건드리지 않습니다. 저장소 최상위 `archify/` 디렉터리만 `~/.codex/skills/archify`로 복사하므로 설치 시 `npx skills add`는 실행되지 않습니다 |
 | 6 | <img src="https://github.com/VoltAgent.png?size=32" width="20" height="20" align="center"/> **[awesome-codex-subagents](https://github.com/VoltAgent/awesome-codex-subagents)** — VoltAgent | Codex 네이티브 TOML 에이전트 17개로, 옵트인 팩 `data-ai`(13)와 `llmops`(4)로 제공됩니다. 새로 설치하면 어느 팩도 활성화되지 않습니다. | `codex-agents/packs/`에 벤더링(MIT)해 `~/.codex/agent-packs/`에 설치하며, 서브모듈은 2026-07-27에 제거되었습니다. `~/.codex/bin/my-codex-packs enable data-ai` 또는 `install.sh --profile dev`로 활성화합니다 |
@@ -129,7 +129,7 @@ Boss는 가장 적합한 매칭을 찾을 때까지 모든 요청을 우선순�
 |-----------|-------|----------|
 | 최상위 오케스트레이션 | `gpt-6.2-sol` (xhigh) | Boss, 기본 메인 세션 |
 | 심층 분석, 아키텍처, 리뷰 | `gpt-6.3-astra` | Oracle, Prometheus, Sisyphus, Hephaestus, Atlas, Metis, Momus, Tracer, academic-english-editor, architect, planner, code-reviewer, security-reviewer |
-| 표준 구현 | `gpt-6.2-sol` | Librarian, Multimodal-Looker, executor, test-engineer, debugger 및 팩 에이전트 17개 중 15개 |
+| 표준 구현 | `gpt-6.2-sol` | Librarian, Multimodal-Looker, executor, test-engineer, debugger, designer 및 팩 에이전트 17개 중 15개 |
 | 빠른 조회, 가벼운 분석 | `gpt-6-luna` | data-analyst, prompt-regression-tester |
 
 메인 세션 기본값은 `~/.codex/config.toml`에 최상위 `model`이 없을 때만 기록되며, 기존 값은 유지됩니다. Oracle, Metis, Momus는 `gpt-6.3-astra`에서 동작하는 Boss의 읽기 전용 **Advisor Group**입니다. Oracle은 아키텍처 트레이드오프와 원인 불명 문제, Metis는 모호한 요청, Momus는 계획 실행 전 검토를 맡습니다. 어드바이저가 사용량 한도에 걸리면 Boss는 `gpt-6.2-sol`로 한 번 재시도하고 이를 알립니다.
@@ -138,13 +138,13 @@ Boss는 가장 적합한 매칭을 찾을 때까지 모든 요청을 우선순�
 
 ### 추론 강도 티어
 
-모델 선택이 *어떤* 두뇌가 작업을 맡을지를 정한다면, 같은 TOML의 `model` 옆에 있는 `model_reasoning_effort`는 *얼마나 깊이* 생각할지를 정합니다. Boss, academic-english-editor와 OMO 에이전트 10개는 `codex-agents/` 아래 커밋된 파일에서 직접 선언하고, oh-my-codex 작업자 7개는 변환 시점에 `scripts/md-to-toml.sh`의 역할 표에서 값을 받으며, 팩 에이전트는 각자의 값을 가집니다:
+모델 선택이 *어떤* 두뇌가 작업을 맡을지를 정한다면, 같은 TOML의 `model` 옆에 있는 `model_reasoning_effort`는 *얼마나 깊이* 생각할지를 정합니다. Boss, academic-english-editor와 OMO 에이전트 10개는 `codex-agents/` 아래 커밋된 파일에서 직접 선언하고, oh-my-codex 작업자 8개는 변환 시점에 `scripts/md-to-toml.sh`의 역할 표에서 값을 받으며, 팩 에이전트는 각자의 값을 가집니다:
 
 | 추론 강도 | 에이전트 |
 |--------|--------|
 | `xhigh` | Boss, Oracle, Prometheus, academic-english-editor, architect |
 | `high` | Sisyphus, Hephaestus, Atlas, Metis, Momus, Tracer, planner, code-reviewer, security-reviewer 및 팩 에이전트 17개 중 15개 |
-| `medium` | Librarian, Multimodal-Looker, executor, test-engineer, debugger, data-analyst, prompt-regression-tester |
+| `medium` | Librarian, Multimodal-Looker, executor, test-engineer, debugger, designer, data-analyst, prompt-regression-tester |
 
 ### 3단계 스프린트 워크플로
 
@@ -176,10 +176,10 @@ Boss는 작업이 있던 모든 턴 — 파일 편집, 커밋/PR, 설정 변경,
 
 | 카테고리 | 수량 | 출처 |
 |----------|------:|--------|
-| **핵심 에이전트** (항상 로드됨) | 19 | Core 2 + OMO 10 + OMX 7 |
+| **핵심 에이전트** (항상 로드됨) | 20 | Core 2 + OMO 10 + OMX 8 |
 | **에이전트 팩** (옵트인, 기본 비활성) | 17 | 벤더링된 2개 카테고리: data-ai 13 + llmops 4 |
-| **노출 스킬** (기본 `core` 프로필) | 30 | 항상 켜져 있는 집합. 나머지는 레인 플래그 하나로 추가 |
-| **설치 스킬** (`~/.codex/skills/` 항목) | 110 | ECC 61 · gstack 29 · Superpowers 14 · Core 5 · archify 1 |
+| **노출 스킬** (기본 `core` 프로필) | 29 | 항상 켜져 있는 집합. 나머지는 레인 플래그 하나로 추가 |
+| **설치 스킬** (`~/.codex/skills/` 항목) | 53 | ECC 14 · gstack 19 · Superpowers 14 · Core 5 · archify 1 |
 | **MCP 서버** | 5 | Context7, Exa, grep.app, Serena, Headroom |
 | **config.toml** | 1 | my-codex |
 | **AGENTS.md** | 1 | my-codex |
@@ -215,7 +215,7 @@ Boss는 작업이 있던 모든 턴 — 파일 편집, 커밋/PR, 설정 변경,
 </details>
 
 <details>
-<summary><strong>OMX 에이전트 — 전문가 작업자 (7)</strong></summary>
+<summary><strong>OMX 에이전트 — 전문가 작업자 (8)</strong></summary>
 
 | 에이전트 | 샌드박스 | 역할 | 출처 |
 |-------|---------|------|--------|
@@ -226,6 +226,7 @@ Boss는 작업이 있던 모든 턴 — 파일 편집, 커밋/PR, 설정 변경,
 | security-reviewer | read-only | 보안 분석 | oh-my-codex |
 | code-reviewer | read-only | 집중적인 코드 리뷰 | oh-my-codex |
 | debugger | workspace-write | 근본 원인 분석 | oh-my-codex |
+| designer | workspace-write | UI/UX 설계와 구현 | oh-my-codex |
 
 </details>
 
@@ -242,17 +243,17 @@ Boss는 작업이 있던 모든 턴 — 파일 편집, 커밋/PR, 설정 변경,
 </details>
 
 <details>
-<summary><strong>스킬 — 기본 노출 30개, 5개 출처에서 110개 설치</strong></summary>
+<summary><strong>스킬 — 기본 노출 29개, 5개 출처에서 53개 설치</strong></summary>
 
 | 출처 | 설치 | 주요 스킬 |
 |--------|------:|------------|
-| everything-claude-code | 61 | coding-standards, python-testing, api-design, deep-research |
-| gstack | 29 | /qa, /review, /gstack-ship, /office-hours |
+| everything-claude-code | 14 | coding-standards, api-design, deep-research, security-scan |
+| gstack | 19 | /qa, /review, /gstack-ship, /canary |
 | superpowers | 14 | brainstorming, systematic-debugging, TDD, writing-plans |
 | [my-codex Core](https://github.com/sehoon787/my-codex) | 5 | boss-advanced, boss-briefing, briefing-vault, gstack-sprint, academic-english-polish |
 | archify | 1 | archify (아키텍처·워크플로·시퀀스·데이터 흐름·라이프사이클 다이어그램) |
 
-gstack 항목은 `gstack` 루트 라우터 디렉터리와 심볼릭 링크 28개입니다. 이 중 26개는 `~/.codex/vendor/gstack/.agents/skills/`를 가리키며 gstack 자체의 `./setup`이 만드는데, `GSTACK_SKILL_ALLOWLIST` 25개 전부에 항상 설치되는 `gstack-upgrade`가 더해집니다. 나머지 2개는 `install.sh`가 직접 링크하며, `codex`는 `~/.codex/vendor/gstack/codex`를, `hackernews-frontpage`는 `~/.codex/vendor/gstack/browser-skills/hackernews-frontpage`를 가리킵니다. `./setup`은 둘 다 참조하지 않습니다. 28개 모두 관리 카탈로그에 있으므로 링크 전용 항목은 없고, 각각 `core`나 레인으로 노출될 수 있습니다. 전체 110개 항목 중 82개는 실제 디렉터리, 28개는 이 심볼릭 링크이며, `find ~/.codex/skills -name SKILL.md | wc -l`은 `-L` 없이는 링크를 따라가지 않으므로 85를 반환합니다. 어떤 프로필을 쓰든 스킬 파일은 설치된 상태로 남고 바뀌는 것은 노출 범위뿐입니다. [스킬 프로필과 레인](#스킬-프로필과-레인)을 참조하세요.
+gstack 항목은 `gstack` 루트 라우터 디렉터리와 심볼릭 링크 18개입니다. 이 중 16개는 `~/.codex/vendor/gstack/.agents/skills/`를 가리키며 gstack 자체의 `./setup`이 만드는데, `GSTACK_SKILL_ALLOWLIST` 15개 전부에 항상 설치되는 `gstack-upgrade`가 더해집니다. 나머지 2개는 `install.sh`가 직접 링크하며, `codex`는 `~/.codex/vendor/gstack/codex`를, `hackernews-frontpage`는 `~/.codex/vendor/gstack/browser-skills/hackernews-frontpage`를 가리킵니다. `./setup`은 둘 다 참조하지 않습니다. 18개 모두 관리 카탈로그에 있으므로 링크 전용 항목은 없고, 각각 `core`나 레인으로 노출될 수 있습니다. 전체 53개 항목 중 35개는 실제 디렉터리, 18개는 이 심볼릭 링크이며, `find ~/.codex/skills -name SKILL.md | wc -l`은 `-L` 없이는 링크를 따라가지 않으므로 38를 반환합니다. 어떤 프로필을 쓰든 스킬 파일은 설치된 상태로 남고 바뀌는 것은 노출 범위뿐입니다. [스킬 프로필과 레인](#스킬-프로필과-레인)을 참조하세요.
 
 </details>
 
@@ -423,7 +424,7 @@ headroom install apply --profile agent-harness-shared --preset persistent-servic
 | **3단계 스프린트** | 설계 (대화형) → 실행 (executing-plans를 통한 자율) → 리뷰 (계획과 대화형 비교) |
 | **에이전트 티어 우선순위** | core > omo > omx > 옵트인 팩 순으로 중복 제거. 이미 설치된 에이전트와 이름이 겹치는 팩 에이전트는 건너뜁니다. 가장 특화된 에이전트가 선택됩니다. |
 | **비용 최적화** | 단일 파일(`scripts/model-tiers.sh`)에서 관리하는 모델 티어 3종을 설치되는 35개 에이전트 전체에 적용 |
-| **스킬 노출 프로필** | 카탈로그 210개 항목에 기본 30개 노출, 선택 레인 13개, 스냅샷과 롤백까지 — 스킬 예산을 그 세션에 필요한 것에만 씁니다 |
+| **스킬 노출 프로필** | 카탈로그 153개 항목에 기본 29개 노출, 선택 레인 11개, 스냅샷과 롤백까지 — 스킬 예산을 그 세션에 필요한 것에만 씁니다 |
 | **브리핑 신호** | 래퍼/세션 로깅이 `.briefing/agents/agent-log.jsonl`, 일별 요약, 라우팅/프로필 힌트를 채웁니다 |
 | **Smart Packs** | 프로젝트 유형 감지로 세션 시작 시 관련 에이전트 팩 추천 |
 | **에이전트 팩 시스템** | `--profile` 및 `my-codex-packs` 헬퍼를 통한 온디맨드 도메인 전문가 활성화 |
@@ -452,19 +453,17 @@ git 서브모듈로 연결합니다. 고정 커밋은 `.gitmodules`가 기본으
 
 ### 스킬 프로필과 레인
 
-my-claude는 고정된 허용목록 하나를 설치하지만, my-codex는 스킬 항목 110개를 설치한 뒤 그중 몇 개를 Codex가 실제로 보게 할지 제어합니다. Codex는 스킬 예산을 넘어서면 스킬 설명을 잘라내므로, 초점 없는 카탈로그는 모든 설명의 유용성을 떨어뜨립니다. 번들 스킬 소스를 모두 선택한 신규 설치의 기본값인 `core`는 스킬 30개를 노출하고, 각 레인은 그 위에 더해집니다:
+my-claude는 고정된 허용목록 하나를 설치하지만, my-codex는 스킬 항목 53개를 설치한 뒤 그중 몇 개를 Codex가 실제로 보게 할지 제어합니다. Codex는 스킬 예산을 넘어서면 스킬 설명을 잘라내므로, 초점 없는 카탈로그는 모든 설명의 유용성을 떨어뜨립니다. 번들 스킬 소스를 모두 선택한 신규 설치의 기본값인 `core`는 스킬 29개를 노출하고, 각 레인은 그 위에 더해집니다:
 
 | 프로필 / 레인 | 추가되는 것 | 수량 | 활성화 방법 |
 |----------------|--------------|------:|---------------|
 | `core` | 항상 켜져 있는 집합: my-codex 코어 스킬, superpowers 개발 프로세스 레인, gstack 배포/QA/리뷰 라우터, ECC 표준 | 29 | 기본값. 되돌릴 때는 `--skill-profile=core` |
 | `legacy` | 마이그레이션 이전 노출. `--skip-ecc`, `--skip-gstack`, `--skip-superpowers`, `--skip-archify`로 core 소스를 생략하고 프로필을 명시하지 않으면 자동 선택 | 가변 | `--skill-profile=legacy` |
-| `full` | 모든 레인을 한 번에 — 설치된 110개 항목 전부. 카탈로그에는 210개 이름이 있고 아직 설치되지 않은 것은 필요할 때 채워집니다. 컨텍스트 예산을 넘을 수 있습니다 | 110 | `--skill-profile=full` 또는 `--full-skills` |
-| `workflow-advanced` | 고급 계획 수립, 저장소 운영, worktree 워크플로 | 13 | `--skills=workflow-advanced` |
-| `qa-operations` | QA, 브라우저 점검, 릴리스, 배포, 운영 안전 | 20 | `--skills=qa-operations` |
-| `ai-engineering` | 에이전트 시스템, 평가, 프롬프트, 검색, MCP | 18 | `--skills=ai-engineering` |
-| `backend-data` | 백엔드 아키텍처, 데이터베이스, 캐싱, 컨테이너, API | 13 | `--skills=backend-data` |
-| `python` | Python, Django, FastAPI 구현과 테스트 | 9 | `--skills=python` |
-| `jvm` | Java, Kotlin, JPA, Spring 구현과 테스트 | 11 | `--skills=jvm` |
+| `full` | 모든 레인을 한 번에 — 설치된 53개 항목 전부. 카탈로그에는 153개 이름이 있고 아직 설치되지 않은 것은 필요할 때 채워집니다. 컨텍스트 예산을 넘을 수 있습니다 | 53 | `--skill-profile=full` 또는 `--full-skills` |
+| `workflow-advanced` | 고급 계획 수립, 저장소 운영, worktree 워크플로 | 5 | `--skills=workflow-advanced` |
+| `qa-operations` | QA, 브라우저 점검, 릴리스, 배포, 운영 안전 | 14 | `--skills=qa-operations` |
+| `ai-engineering` | 에이전트 시스템, 평가, 프롬프트, 검색, MCP | 7 | `--skills=ai-engineering` |
+| `backend-data` | 백엔드 아키텍처, 데이터베이스, 캐싱, 컨테이너, API | 2 | `--skills=backend-data` |
 | `web` | 웹 프레임워크, 접근성, 성능, 엔드투엔드 테스트 | 18 | `--skills=web` |
 | `mobile` | Android, Flutter, Swift, SwiftUI 엔지니어링 | 9 | `--skills=mobile` |
 | `other-languages` | C++, Go, Laravel, Perl, Rust 엔지니어링 | 13 | `--skills=other-languages` |
@@ -481,10 +480,10 @@ my-claude는 고정된 허용목록 하나를 설치하지만, my-codex는 스�
 my-codex-skills list                     # 모든 카탈로그 항목과 레인
 my-codex-skills status                   # 활성 프로필과 활성 레인
 my-codex-skills doctor                   # 카탈로그/상태 불일치 점검
-my-codex-skills enable python web        # 레인 추가
+my-codex-skills enable ai-engineering web        # 레인 추가
 my-codex-skills disable web              # 레인 제거
 my-codex-skills set-profile core         # core | legacy | full
-my-codex-skills source benchmark gstack  # 같은 이름을 제공하는 출처가 둘일 때 선택
+my-codex-skills source review gstack  # 같은 이름을 제공하는 출처가 둘일 때 선택
 my-codex-skills restore latest           # 스냅샷으로 롤백
 ```
 

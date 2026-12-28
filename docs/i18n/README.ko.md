@@ -439,9 +439,9 @@ git 서브모듈로 연결합니다. 고정 커밋은 `.gitmodules`가 기본으
 
 | 출처 | SHA | 날짜 | 비교 |
 |--------|-----|------|------|
-| [everything-claude-code](https://github.com/affaan-m/everything-claude-code) | `2cf567c` | 2026-12-22 | [compare](https://github.com/affaan-m/everything-claude-code/compare/2cf567c...HEAD) |
-| [gstack](https://github.com/garrytan/gstack) | `5f8995c` | 2026-12-22 | [compare](https://github.com/garrytan/gstack/compare/5f8995c...HEAD) |
-| [oh-my-codex](https://github.com/Yeachan-Heo/oh-my-codex) | `ab87da6` | 2026-12-22 | [compare](https://github.com/Yeachan-Heo/oh-my-codex/compare/ab87da6...HEAD) |
+| [everything-claude-code](https://github.com/affaan-m/everything-claude-code) | `3811632` | 2026-12-28 | [compare](https://github.com/affaan-m/everything-claude-code/compare/3811632...HEAD) |
+| [gstack](https://github.com/garrytan/gstack) | `8737932` | 2026-12-28 | [compare](https://github.com/garrytan/gstack/compare/8737932...HEAD) |
+| [oh-my-codex](https://github.com/Yeachan-Heo/oh-my-codex) | `c8fde41` | 2026-12-28 | [compare](https://github.com/Yeachan-Heo/oh-my-codex/compare/c8fde41...HEAD) |
 | [superpowers](https://github.com/obra/superpowers) | `522986d` | 2026-12-22 | [compare](https://github.com/obra/superpowers/compare/522986d...HEAD) |
 | [archify](https://github.com/tt-a1i/archify) | `50e924b` (`v3.4.0`) | 2026-12-22 | [compare](https://github.com/tt-a1i/archify/compare/50e924b...HEAD) |
 

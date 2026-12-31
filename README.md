@@ -500,9 +500,9 @@ Linked via git submodules. Pinned commits are tracked natively by `.gitmodules` 
 
 | Source | SHA | Date | Diff |
 |--------|-----|------|------|
-| [everything-claude-code](https://github.com/affaan-m/everything-claude-code) | `2cf567c` | 2026-12-22 | [compare](https://github.com/affaan-m/everything-claude-code/compare/2cf567c...HEAD) |
-| [gstack](https://github.com/garrytan/gstack) | `5f8995c` | 2026-12-22 | [compare](https://github.com/garrytan/gstack/compare/5f8995c...HEAD) |
-| [oh-my-codex](https://github.com/Yeachan-Heo/oh-my-codex) | `ab87da6` | 2026-12-22 | [compare](https://github.com/Yeachan-Heo/oh-my-codex/compare/ab87da6...HEAD) |
+| [everything-claude-code](https://github.com/affaan-m/everything-claude-code) | `e9d7b7f` | 2026-12-31 | [compare](https://github.com/affaan-m/everything-claude-code/compare/e9d7b7f...HEAD) |
+| [gstack](https://github.com/garrytan/gstack) | `9d99243` | 2026-12-31 | [compare](https://github.com/garrytan/gstack/compare/9d99243...HEAD) |
+| [oh-my-codex](https://github.com/Yeachan-Heo/oh-my-codex) | `340344b` | 2026-12-31 | [compare](https://github.com/Yeachan-Heo/oh-my-codex/compare/340344b...HEAD) |
 | [superpowers](https://github.com/obra/superpowers) | `522986d` | 2026-12-22 | [compare](https://github.com/obra/superpowers/compare/522986d...HEAD) |
 | [archify](https://github.com/tt-a1i/archify) | `50e924b` (`v3.4.0`) | 2026-12-22 | [compare](https://github.com/tt-a1i/archify/compare/50e924b...HEAD) |
 

@@ -9,8 +9,8 @@
     "path": "upstream/ecc",
     "method": "submodule",
     "note": "ECC skills + rules",
-    "pinned_sha": "2cf567c031dc11b42375b90924b6bbeed6bed43e",
-    "pinned_date": "2026-12-22",
+    "pinned_sha": "d2ea884e813acaef74362f09a53f4a5d6626ecdd",
+    "pinned_date": "2027-01-01",
     "license": "MIT"
   },
   "awesome-codex-subagents": {
@@ -23,8 +23,8 @@
     "path": "upstream/omx",
     "method": "submodule + npm-cli",
     "package": "oh-my-codex-sisyphus",
-    "pinned_sha": "ab87da6adb1635561dc30ab56dc4d3023b22e1b9",
-    "pinned_date": "2026-12-22",
+    "pinned_sha": "66d772f8b04f57a8950b5f20f98c888604ad188b",
+    "pinned_date": "2027-01-01",
     "license": "MIT",
     "license_source": "package.json (no LICENSE file at repo root)"
   },
@@ -41,8 +41,8 @@
       "security-review",
       "design-system"
     ],
-    "pinned_sha": "5f8995cc2232539f9e991e1f7c05064f63d2663a",
-    "pinned_date": "2026-12-22",
+    "pinned_sha": "1ec93813b05036cc3e3d9121818985d8acf0cbfd",
+    "pinned_date": "2027-01-01",
     "license": "MIT"
   },
   "superpowers": {
